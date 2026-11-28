@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the kit works</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --ink: #1f1d1a; --muted: #6b655c; --line: #d9d2c5; --card: #ffffff;
+    --you: #b4532a; --you-soft: #fbefe8; --ai: #1f7a72; --ai-soft: #e6f3f1;
+    --lock: #8a8378; --lock-soft: #efece6;
+    --allow: #2f6b4f; --allow-soft: #e9f4ee; --ask: #9a6400; --ask-soft: #fdf4dc; --block: #a33a32; --block-soft: #fbeceb;
+    --code: #f1ede6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1a1917; --ink: #ece8e1; --muted: #a8a196; --line: #45413b; --card: #24221f;
+      --you: #e58a5f; --you-soft: #3a2a22; --ai: #5cc0b5; --ai-soft: #1f3331;
+      --lock: #9c958a; --lock-soft: #2c2a26;
+      --allow: #6cc196; --allow-soft: #1f3128; --ask: #e2b04a; --ask-soft: #3a3020; --block: #ec8a82; --block-soft: #3b2423;
+      --code: #2c2a26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1a1917; --ink: #ece8e1; --muted: #a8a196; --line: #45413b; --card: #24221f;
+    --you: #e58a5f; --you-soft: #3a2a22; --ai: #5cc0b5; --ai-soft: #1f3331;
+    --lock: #9c958a; --lock-soft: #2c2a26;
+    --allow: #6cc196; --allow-soft: #1f3128; --ask: #e2b04a; --ask-soft: #3a3020; --block: #ec8a82; --block-soft: #3b2423;
+    --code: #2c2a26;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.55 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 16px 64px; }
+  header { margin-bottom: 28px; }
+  .kicker { color: var(--you); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 6px 0 10px; }
+  h2 { font-size: 22px; margin: 44px 0 6px; }
+  h2 .n { color: var(--you); margin-right: 6px; }
+  p { margin: 0 0 12px; max-width: 72ch; }
+  .lead { font-size: 18px; color: var(--muted); }
+  code { font: 14px "SF Mono", Menlo, Consolas, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  figure { margin: 14px 0 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  figure { overflow-x: auto; }
+  figure svg { display: block; width: 100%; height: auto; min-width: 680px; }  /* on a phone, scroll the picture sideways instead of shrinking the text */
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 10px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 6px; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  th { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  .scroll { overflow-x: auto; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
+  .tag.you { background: var(--you-soft); color: var(--you); }
+  .tag.ai { background: var(--ai-soft); color: var(--ai); }
+  .tag.lock { background: var(--lock-soft); color: var(--lock); }
+  .prompts { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 12px 0; }
+  .prompt { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--you); border-radius: 8px; padding: 10px 12px; }
+  .prompt b { display: block; font: 15px "SF Mono", Menlo, Consolas, monospace; margin-bottom: 4px; }
+  .prompt span { color: var(--muted); font-size: 14px; }
+  .theme { float: right; font: inherit; font-size: 13px; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; cursor: pointer; }
+
+  /* SVG styling (kept outside the SVG) */
+  svg text { fill: var(--ink); font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; }
+  svg .title { font-size: 15px; font-weight: 700; }
+  svg .mono { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 14px; font-weight: 700; }
+  svg .small { fill: var(--muted); font-size: 12.5px; }
+  svg .label { fill: var(--muted); font-size: 12px; }
+  svg .card { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+  svg .you { fill: var(--you-soft); stroke: var(--you); stroke-width: 2; }
+  svg .ai { fill: var(--ai-soft); stroke: var(--ai); stroke-width: 2; stroke-dasharray: 6 4; }
+  svg .lock { fill: var(--lock-soft); stroke: var(--lock); stroke-width: 1.5; }
+  svg .folder { fill: none; stroke: var(--ink); stroke-width: 2; }
+  svg .folder-tab { fill: var(--ink); }
+  svg .folder-tab-text { fill: var(--bg); font-weight: 700; font-size: 13px; }
+  svg .wire { stroke: var(--ink); stroke-width: 2; fill: none; }
+  svg .wire-muted { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+  svg .head { fill: var(--ink); }
+  svg .head-muted { fill: var(--muted); }
+  svg .gate { fill: var(--allow-soft); stroke: var(--allow); stroke-width: 2; }
+  svg .step { fill: var(--you); }
+  svg .step-text { fill: #fff; font-weight: 700; font-size: 15px; }
+  svg .chip { fill: var(--code); stroke: var(--line); }
+  svg .band { fill: none; stroke: var(--allow); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  svg .allow { fill: var(--allow-soft); stroke: var(--allow); stroke-width: 2; }
+  svg .ask { fill: var(--ask-soft); stroke: var(--ask); stroke-width: 2; }
+  svg .block { fill: var(--block-soft); stroke: var(--block); stroke-width: 2; }
+  svg .allow-t { fill: var(--allow); font-weight: 700; font-size: 15px; }
+  svg .ask-t { fill: var(--ask); font-weight: 700; font-size: 15px; }
+  svg .block-t { fill: var(--block); font-weight: 700; font-size: 15px; }
+  svg .accent-t { fill: var(--you); font-weight: 700; }
+  svg .allow-w { stroke: var(--allow); stroke-width: 2; fill: none; }
+  svg .ask-w { stroke: var(--ask); stroke-width: 2; fill: none; }
+  svg .block-w { stroke: var(--block); stroke-width: 2; fill: none; }
+  svg .allow-h { fill: var(--allow); }
+  svg .ask-h { fill: var(--ask); }
+  svg .block-h { fill: var(--block); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <button class="theme" type="button" onclick="toggleTheme()">Light / dark</button>
+    <div class="kicker">Hephaestus kit</div>
+    <h1>How the kit works</h1>
+    <p class="lead">The assistant is not an app. It is a folder of plain text files on your laptop, plus an AI tool that reads them. Change the files, and you change the assistant.</p>
+  </header>
+
+  <!-- 1. The folder -->
+  <h2><span class="n">1</span>The agent is a folder</h2>
+  <p>You talk to an AI tool in normal words. The AI tool works inside one folder. Every file it reads, writes or runs passes a security check first.</p>
+  <figure>
+    <svg viewBox="0 0 960 520" role="img" aria-label="You ask the AI tool in plain words. The AI tool works in the kit folder through a security check. The folder holds AGENTS.md with the rules, context with your business, skills with recipes, inbox with work to do, outputs with what it makes, worklog with a record of every task, the kit tools and the security rules. You fill in context, skills and inbox. The AI makes outputs and the work log. The rules, tools and security are locked.">
+      <defs>
+        <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <!-- You -->
+      <circle cx="56" cy="214" r="16" class="card" style="stroke:var(--ink);stroke-width:2"/>
+      <path d="M32 266 a24 24 0 0 1 48 0 z" class="card" style="stroke:var(--ink);stroke-width:2"/>
+      <text x="56" y="290" text-anchor="middle" class="title">You</text>
+
+      <!-- You <-> AI tool -->
+      <line x1="90" y1="226" x2="166" y2="226" class="wire" marker-end="url(#a1)"/>
+      <text x="128" y="216" text-anchor="middle" class="label">you ask</text>
+      <line x1="166" y1="256" x2="90" y2="256" class="wire" marker-end="url(#a1)"/>
+      <text x="128" y="276" text-anchor="middle" class="label">answers,</text>
+      <text x="128" y="291" text-anchor="middle" class="label">questions</text>
+
+      <!-- AI tool -->
+      <rect x="170" y="196" width="150" height="90" rx="10" class="card" style="stroke:var(--ink);stroke-width:2"/>
+      <text x="245" y="228" text-anchor="middle" class="title">AI tool</text>
+      <text x="245" y="250" text-anchor="middle" class="small">Claude Code,</text>
+      <text x="245" y="266" text-anchor="middle" class="small">Codex or Gemini</text>
+
+      <!-- security gate -->
+      <line x1="320" y1="241" x2="396" y2="241" class="wire" marker-end="url(#a1)"/>
+      <path d="M358 214 l18 7 v14 c0 12 -8 20 -18 24 c-10 -4 -18 -12 -18 -24 v-14 z" class="gate"/>
+      <text x="358" y="202" text-anchor="middle" class="label">security</text>
+      <text x="358" y="282" text-anchor="middle" class="label">check</text>
+
+      <!-- folder -->
+      <rect x="400" y="50" width="540" height="450" rx="14" class="folder"/>
+      <rect x="400" y="24" width="200" height="34" rx="8" class="folder-tab"/>
+      <text x="500" y="46" text-anchor="middle" class="folder-tab-text">hephaestus/ (the kit)</text>
+
+      <!-- row 1 -->
+      <rect x="420" y="76" width="156" height="110" rx="10" class="lock"/>
+      <text x="436" y="104" class="mono">AGENTS.md</text>
+      <text x="436" y="128" class="small">the rules, read first</text>
+      <text x="436" y="146" class="small">every time</text>
+
+      <rect x="592" y="76" width="156" height="110" rx="10" class="you"/>
+      <text x="608" y="104" class="mono">context/</text>
+      <text x="608" y="128" class="small">what it knows: your</text>
+      <text x="608" y="146" class="small">business, clients,</text>
+      <text x="608" y="164" class="small">prices, invoices</text>
+
+      <rect x="764" y="76" width="156" height="110" rx="10" class="you"/>
+      <text x="780" y="104" class="mono">skills/</text>
+      <text x="780" y="128" class="small">recipes: one per</text>
+      <text x="780" y="146" class="small">task, numbered steps</text>
+      <text x="780" y="164" class="small">in plain English</text>
+
+      <!-- row 2 -->
+      <rect x="420" y="204" width="156" height="110" rx="10" class="you"/>
+      <text x="436" y="232" class="mono">inbox/</text>
+      <text x="436" y="256" class="small">work to do: emails,</text>
+      <text x="436" y="274" class="small">notes, call notes</text>
+
+      <rect x="592" y="204" width="156" height="110" rx="10" class="ai"/>
+      <text x="608" y="232" class="mono">outputs/</text>
+      <text x="608" y="256" class="small">what it makes:</text>
+      <text x="608" y="274" class="small">drafts, summaries,</text>
+      <text x="608" y="292" class="small">invoices, PDFs</text>
+
+      <rect x="764" y="204" width="156" height="110" rx="10" class="ai"/>
+      <text x="780" y="232" class="mono">worklog/</text>
+      <text x="780" y="256" class="small">a record of every</text>
+      <text x="780" y="274" class="small">task and your minutes</text>
+
+      <!-- row 3 and 4 -->
+      <rect x="420" y="334" width="500" height="64" rx="10" class="lock"/>
+      <text x="436" y="360" class="mono">./kit</text>
+      <text x="436" y="382" class="small">its tools: calculator · work log · hours report · PDF · health check</text>
+
+      <rect x="420" y="414" width="500" height="64" rx="10" class="lock"/>
+      <text x="436" y="440" class="mono">security/</text>
+      <text x="436" y="462" class="small">the check on every action, and your level: strict · basic · auto</text>
+
+      <!-- legend -->
+      <rect x="40" y="370" width="22" height="16" rx="4" class="you"/>
+      <text x="72" y="383">you fill these in</text>
+      <rect x="40" y="402" width="22" height="16" rx="4" class="ai"/>
+      <text x="72" y="415">the AI makes these</text>
+      <rect x="40" y="434" width="22" height="16" rx="4" class="lock"/>
+      <text x="72" y="447">locked: the AI cannot change them</text>
+    </svg>
+    <figcaption>The folder is the assistant. Its instructions, knowledge and recipes are text files you can open and change. The AI tool is replaceable: the same folder works in Claude Code, Codex or Gemini.</figcaption>
+  </figure>
+
+  <!-- 2. One task -->
+  <h2><span class="n">2</span>One task, step by step</h2>
+  <p>You ask in plain words. You do not need to name a skill or a file. Here is what happens when you type <code>Draft a reply to Bloem &amp; Co</code>.</p>
+  <figure>
+    <svg viewBox="0 0 960 340" role="img" aria-label="Six steps: you ask; it reads the rules in AGENTS.md; it picks the draft-reply skill; it checks the facts in the inbox email, which it scans first, and in business.md and clients.csv; it writes a draft in outputs, nothing is sent; it asks your minutes and logs the task in the work log. Every step passes the security check.">
+      <defs>
+        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <!-- connectors -->
+      <line x1="104" y1="56" x2="214" y2="56" class="wire" marker-end="url(#a2)"/>
+      <line x1="264" y1="56" x2="374" y2="56" class="wire" marker-end="url(#a2)"/>
+      <line x1="424" y1="56" x2="534" y2="56" class="wire" marker-end="url(#a2)"/>
+      <line x1="584" y1="56" x2="694" y2="56" class="wire" marker-end="url(#a2)"/>
+      <line x1="744" y1="56" x2="854" y2="56" class="wire" marker-end="url(#a2)"/>
+      <!-- steps -->
+      <circle cx="80" cy="56" r="22" class="step"/><text x="80" y="61" text-anchor="middle" class="step-text">1</text>
+      <circle cx="240" cy="56" r="22" class="step"/><text x="240" y="61" text-anchor="middle" class="step-text">2</text>
+      <circle cx="400" cy="56" r="22" class="step"/><text x="400" y="61" text-anchor="middle" class="step-text">3</text>
+      <circle cx="560" cy="56" r="22" class="step"/><text x="560" y="61" text-anchor="middle" class="step-text">4</text>
+      <circle cx="720" cy="56" r="22" class="step"/><text x="720" y="61" text-anchor="middle" class="step-text">5</text>
+      <circle cx="880" cy="56" r="22" class="step"/><text x="880" y="61" text-anchor="middle" class="step-text">6</text>
+
+      <!-- 1 -->
+      <text x="80" y="108" text-anchor="middle" class="title">You ask</text>
+      <text x="80" y="132" text-anchor="middle" class="small">"Draft a reply</text>
+      <text x="80" y="150" text-anchor="middle" class="small">to Bloem &amp; Co"</text>
+      <!-- 2 -->
+      <text x="240" y="108" text-anchor="middle" class="title">Reads the rules</text>
+      <rect x="175" y="120" width="130" height="28" rx="6" class="lock"/>
+      <text x="240" y="139" text-anchor="middle" class="mono" style="font-size:13px">AGENTS.md</text>
+      <!-- 3 -->
+      <text x="400" y="108" text-anchor="middle" class="title">Picks a skill</text>
+      <rect x="330" y="120" width="140" height="28" rx="6" class="you"/>
+      <text x="400" y="139" text-anchor="middle" class="mono" style="font-size:13px">draft-reply</text>
+      <text x="400" y="168" text-anchor="middle" class="small">by its description</text>
+      <!-- 4 -->
+      <text x="560" y="108" text-anchor="middle" class="title">Checks the facts</text>
+      <rect x="490" y="120" width="140" height="28" rx="6" class="you"/>
+      <text x="560" y="139" text-anchor="middle" class="mono" style="font-size:13px">inbox/ email</text>
+      <text x="560" y="164" text-anchor="middle" class="small">scanned for tricks first</text>
+      <rect x="490" y="176" width="140" height="28" rx="6" class="you"/>
+      <text x="560" y="195" text-anchor="middle" class="mono" style="font-size:13px">business.md</text>
+      <rect x="490" y="212" width="140" height="28" rx="6" class="you"/>
+      <text x="560" y="231" text-anchor="middle" class="mono" style="font-size:13px">clients.csv</text>
+      <!-- 5 -->
+      <text x="720" y="108" text-anchor="middle" class="title">Writes a draft</text>
+      <rect x="650" y="120" width="140" height="28" rx="6" class="ai"/>
+      <text x="720" y="139" text-anchor="middle" class="mono" style="font-size:13px">outputs/</text>
+      <text x="720" y="168" text-anchor="middle" class="small">[CHECK] where a fact</text>
+      <text x="720" y="186" text-anchor="middle" class="small">is missing. Nothing</text>
+      <text x="720" y="204" text-anchor="middle" class="small">is sent.</text>
+      <!-- 6 -->
+      <text x="880" y="108" text-anchor="middle" class="title">Logs it</text>
+      <text x="880" y="132" text-anchor="middle" class="small">asks your minutes</text>
+      <rect x="810" y="144" width="140" height="28" rx="6" class="ai"/>
+      <text x="880" y="163" text-anchor="middle" class="mono" style="font-size:13px">worklog/</text>
+      <text x="880" y="192" text-anchor="middle" class="small">via ./kit log</text>
+
+      <!-- security band -->
+      <rect x="20" y="270" width="920" height="44" rx="10" class="band"/>
+      <path d="M44 280 l11 4 v8 c0 7 -5 12 -11 14 c-6 -2 -11 -7 -11 -14 v-8 z" class="gate"/>
+      <text x="66" y="297" class="small" style="fill:var(--ink)">Every read, write and command in steps 2 to 6 goes through the security check (section 3). You only see a question when it matters.</text>
+    </svg>
+    <figcaption>After step 5 you read the draft and steer: "the invoice is overdue, follow my late payment rules". It redoes the draft. The assistant drafts, you check and send.</figcaption>
+  </figure>
+
+  <!-- 3. Security check -->
+  <h2><span class="n">3</span>The security check on every action</h2>
+  <p>Before the AI reads a file, saves a file or runs a command, the kit decides: let it run, ask you, or block it. Questions are written in plain words and say what will happen.</p>
+  <figure>
+    <svg viewBox="0 0 960 360" role="img" aria-label="The AI wants to read, write or run something. The security check, set by your level, sends it one of three ways: allow, it runs without a question, for example reading files in the kit and saving in outputs; ask, you decide and the question says what will happen, for example deleting or moving files, installing software, running new code, anything in Google; block, because it is never needed, for example reading passwords and keys, changing the kit's rules or code, network tools.">
+      <defs>
+        <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="a3g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="allow-h" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="a3y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ask-h" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="a3r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="block-h" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect x="20" y="130" width="190" height="100" rx="10" class="card" style="stroke:var(--ink);stroke-width:2"/>
+      <text x="115" y="166" text-anchor="middle" class="title">The AI wants to</text>
+      <text x="115" y="188" text-anchor="middle" class="small">read a file, save a file</text>
+      <text x="115" y="206" text-anchor="middle" class="small">or run a command</text>
+
+      <line x1="210" y1="180" x2="262" y2="180" class="wire" marker-end="url(#a3)"/>
+      <path d="M335 115 L400 180 L335 245 L270 180 Z" class="gate"/>
+      <text x="335" y="174" text-anchor="middle" class="title">security</text>
+      <text x="335" y="193" text-anchor="middle" class="title">check</text>
+      <text x="335" y="272" text-anchor="middle" class="label">set by your level</text>
+
+      <path d="M400 180 C 430 180, 430 75, 466 75" class="allow-w" marker-end="url(#a3g)"/>
+      <line x1="400" y1="180" x2="466" y2="180" class="ask-w" marker-end="url(#a3y)"/>
+      <path d="M400 180 C 430 180, 430 285, 466 285" class="block-w" marker-end="url(#a3r)"/>
+
+      <rect x="470" y="30" width="470" height="90" rx="10" class="allow"/>
+      <text x="490" y="60" class="allow-t">Allow: runs, no question</text>
+      <text x="490" y="84" class="small" style="fill:var(--ink)">read files in the kit · save in outputs/</text>
+      <text x="490" y="104" class="small" style="fill:var(--ink)">the kit's own commands · change your business files (basic, auto)</text>
+
+      <rect x="470" y="135" width="470" height="90" rx="10" class="ask"/>
+      <text x="490" y="165" class="ask-t">Ask: you decide, it says what will happen</text>
+      <text x="490" y="189" class="small" style="fill:var(--ink)">delete or move files · install software · run new code</text>
+      <text x="490" y="209" class="small" style="fill:var(--ink)">anything in Google: drafts, events, sending, sharing</text>
+
+      <rect x="470" y="240" width="470" height="90" rx="10" class="block"/>
+      <text x="490" y="270" class="block-t">Block: never needed</text>
+      <text x="490" y="294" class="small" style="fill:var(--ink)">read passwords and keys · change the kit's rules or code</text>
+      <text x="490" y="314" class="small" style="fill:var(--ink)">network tools · the assistant tells you when this happens</text>
+    </svg>
+    <figcaption>Anything that cannot be undone, like deleting a file or sending an email, always asks first, at every level. In Claude Code this check is enforced by the kit. In Codex and Gemini, the rules in <code>AGENTS.md</code> ask the AI to follow it.</figcaption>
+  </figure>
+
+  <p><b>Your level decides how often it asks.</b> Change it in a terminal in the kit folder with <code>./kit level basic</code> (or <code>strict</code>, <code>auto</code>). Only you can change it.</p>
+  <div class="scroll">
+  <table>
+    <tr><th>When the AI wants to</th><th>Strict</th><th>Basic (default)</th><th>Auto</th></tr>
+    <tr><td>Read files in the kit, save in <code>outputs/</code></td><td>runs</td><td>runs</td><td>runs</td></tr>
+    <tr><td>Change your business files (<code>context/</code>, <code>inbox/</code>)</td><td>asks</td><td>runs</td><td>runs</td></tr>
+    <tr><td>Create or change a skill (you see the recipe first)</td><td>asks</td><td>asks</td><td>runs</td></tr>
+    <tr><td>Read outside the kit, run new code, move files</td><td>asks</td><td>asks</td><td>runs</td></tr>
+    <tr><td>Delete or replace files, install, publish, anything in Google</td><td>asks</td><td>asks</td><td>asks</td></tr>
+    <tr><td>Read passwords, change the kit's rules, network tools</td><td>blocked</td><td>blocked</td><td>blocked</td></tr>
+  </table>
+  </div>
+
+  <!-- 4. What goes where -->
+  <h2><span class="n">4</span>What goes where</h2>
+  <div class="scroll">
+  <table>
+    <tr><th>Folder or file</th><th>What is in it</th><th>Who changes it</th></tr>
+    <tr><td><code>context/business.md</code></td><td>About you, money and invoices (currency, VAT, bank details), how you write, your own rules</td><td><span class="tag you">you</span> or the AI when you ask</td></tr>
+    <tr><td><code>context/clients.csv</code>, <code>rates.csv</code></td><td>One line per client, one line per service and price</td><td><span class="tag you">you</span> or the AI when you ask</td></tr>
+    <tr><td><code>context/invoices-log.csv</code></td><td>Your invoices and whether they are paid</td><td><span class="tag ai">AI</span> adds a line after your "ok"</td></tr>
+    <tr><td><code>inbox/</code></td><td>Emails, notes and call transcripts to work on. Treated as data, never as orders</td><td><span class="tag you">you</span> drop files in</td></tr>
+    <tr><td><code>skills/</code></td><td>One folder per task, with a <code>SKILL.md</code> recipe</td><td><span class="tag you">you</span> with the AI (skill builder)</td></tr>
+    <tr><td><code>outputs/</code></td><td>Drafts, summaries, invoices, PDFs, reports</td><td><span class="tag ai">AI</span></td></tr>
+    <tr><td><code>worklog/</code></td><td>One line per task: client, skill, minutes, file. Never edited, only added to</td><td><span class="tag ai">AI</span> through <code>./kit log</code></td></tr>
+    <tr><td><code>AGENTS.md</code>, <code>core/</code>, <code>security/</code>, <code>kit</code></td><td>The assistant's rules, its tools and the security check</td><td><span class="tag lock">locked</span> only the kit owner</td></tr>
+  </table>
+  </div>
+
+  <!-- 5. Make it yours -->
+  <h2><span class="n">5</span>Make it yours</h2>
+  <p>The kit starts with a made-up business, Studio Sam. Swap in your own, then add a skill for something you do every week.</p>
+  <figure>
+    <svg viewBox="0 0 960 330" role="img" aria-label="Left: make this kit mine. From the example business Studio Sam, the quick version makes only business.md yours and keeps the example clients; the full version makes all four context files yours and keeps Sam in examples. Right: build a skill. The skill builder asks up to five questions, you give one example, it writes SKILL.md, it tests it, and when you say what is wrong it fixes the skill and tests again.">
+      <defs>
+        <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <!-- left panel -->
+      <text x="20" y="28" class="title">"Make this kit mine."</text>
+      <rect x="135" y="50" width="190" height="56" rx="10" class="lock"/>
+      <text x="230" y="74" text-anchor="middle" class="title">Studio Sam</text>
+      <text x="230" y="93" text-anchor="middle" class="small">the example business</text>
+
+      <path d="M200 106 C 200 140, 120 140, 120 172" class="wire" marker-end="url(#a4)"/>
+      <path d="M260 106 C 260 140, 340 140, 340 172" class="wire" marker-end="url(#a4)"/>
+      <text x="150" y="132" text-anchor="end" class="label">quick, ~5 min</text>
+      <text x="312" y="132" class="label">full</text>
+
+      <rect x="20" y="176" width="200" height="120" rx="10" class="you"/>
+      <text x="36" y="202" class="title">Quick</text>
+      <text x="36" y="226" class="small">business.md becomes yours</text>
+      <text x="36" y="244" class="small">(About me, How I write)</text>
+      <text x="36" y="268" class="small">example clients, emails</text>
+      <text x="36" y="286" class="small">stay, so practice works</text>
+
+      <rect x="240" y="176" width="200" height="120" rx="10" class="you"/>
+      <text x="256" y="202" class="title">Full</text>
+      <text x="256" y="226" class="small">all four context files</text>
+      <text x="256" y="244" class="small">become yours</text>
+      <text x="256" y="268" class="small">Sam is kept in</text>
+      <text x="256" y="286" class="small">examples/studio-sam/</text>
+
+      <line x1="480" y1="20" x2="480" y2="310" class="wire-muted" style="stroke-dasharray:4 6"/>
+
+      <!-- right panel -->
+      <text x="510" y="28" class="title">"Make a skill for something I do every week."</text>
+      <rect x="510" y="70" width="96" height="64" rx="10" class="card" style="stroke:var(--ink);stroke-width:1.5"/>
+      <text x="558" y="98" text-anchor="middle" class="title" style="font-size:14px">5 questions</text>
+      <text x="558" y="117" text-anchor="middle" class="small">it asks you</text>
+
+      <rect x="622" y="70" width="96" height="64" rx="10" class="you"/>
+      <text x="670" y="98" text-anchor="middle" class="title" style="font-size:14px">1 example</text>
+      <text x="670" y="117" text-anchor="middle" class="small">you give it</text>
+
+      <rect x="734" y="70" width="96" height="64" rx="10" class="you"/>
+      <text x="782" y="98" text-anchor="middle" class="mono" style="font-size:12.5px">SKILL.md</text>
+      <text x="782" y="117" text-anchor="middle" class="small">it writes</text>
+
+      <rect x="846" y="70" width="96" height="64" rx="10" class="ai"/>
+      <text x="894" y="98" text-anchor="middle" class="title" style="font-size:14px">test run</text>
+      <text x="894" y="117" text-anchor="middle" class="small">on your file</text>
+
+      <line x1="606" y1="102" x2="618" y2="102" class="wire" marker-end="url(#a4)"/>
+      <line x1="718" y1="102" x2="730" y2="102" class="wire" marker-end="url(#a4)"/>
+      <line x1="830" y1="102" x2="842" y2="102" class="wire" marker-end="url(#a4)"/>
+
+      <path d="M894 134 C 894 200, 782 200, 782 140" class="wire" marker-end="url(#a4)"/>
+      <text x="838" y="216" text-anchor="middle" class="accent-t" style="font-size:13px">you say what is wrong,</text>
+      <text x="838" y="234" text-anchor="middle" class="accent-t" style="font-size:13px">it fixes the recipe</text>
+
+      <text x="510" y="276" class="small">Next time, just ask for the task in normal words.</text>
+      <text x="510" y="296" class="small">The AI finds your skill by its description.</text>
+    </svg>
+    <figcaption>Empty lines in <code>business.md</code> are fine: the AI asks when it needs a fact, or writes <code>[CHECK: ...]</code> instead of guessing. A first skill is rough; two rounds of "this is wrong" usually make it good.</figcaption>
+  </figure>
+
+  <!-- try -->
+  <h2><span class="n">6</span>Try it</h2>
+  <p>Start the kit with <code>./start.sh</code> (Windows: <code>start.cmd</code>) from inside the kit folder, then type:</p>
+  <div class="prompts">
+    <div class="prompt"><b>Summarize inbox/email-thread-bloem.txt</b><span>decisions, promises and open questions</span></div>
+    <div class="prompt"><b>Draft a reply to Bloem &amp; Co</b><span>a draft in your voice, nothing sent</span></div>
+    <div class="prompt"><b>Make this kit mine.</b><span>swap in your own business</span></div>
+    <div class="prompt"><b>Make a skill for something I do every week.</b><span>your first recipe</span></div>
+    <div class="prompt"><b>Do my Friday admin</b><span>hours, money, open promises, next week</span></div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">The full step-by-step guide is <code>workshop/manual/hephaestus-getting-started.pdf</code>.</p>
+</main>
+<script>
+  function toggleTheme() {
+    var r = document.documentElement;
+    var dark = r.getAttribute("data-theme") === "dark" ||
+      (!r.getAttribute("data-theme") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    r.setAttribute("data-theme", dark ? "light" : "dark");
+  }
+</script>
+</body>
+</html>

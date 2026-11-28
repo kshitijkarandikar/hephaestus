@@ -21,10 +21,11 @@ getcontext().prec = 60
 ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 HELP = """kit commands:
+  kit log help                     the fields for a log entry, with an example
   kit log add key=value ...        add a work log entry
   kit log list [date=YYYY-MM-DD]   show one day
   kit log verify                   check the hash chain
-  kit report from= to= ...         hours report
+  kit report from= to= ...         hours report (client= by= samples=yes)
   kit check scan <file>            find secrets, personal data, injection
   kit check command "<cmd>"        decision for a shell command
   kit check read <path>            decision for reading a file
@@ -35,6 +36,7 @@ HELP = """kit commands:
   kit check integrity              verify the checksum seal
   kit check seal                   write the checksum seal
   kit hook                         Claude Code hook (JSON on stdin)
+  kit level [strict|basic|auto]    show or change the security level (the user changes it, not the AI)
   kit calc "<expression>"          safe money math
   kit pdf <html file> [pdf file]   HTML to PDF with a local browser
   kit doctor                       health check of the whole kit
@@ -199,10 +201,9 @@ def log_add(kv):
         raise KitError("Error: task is required for kind work")
     minutes = None
     if "minutes" in kv:
-        try:
-            minutes = float(kv["minutes"])
-        except ValueError:
+        if not re.match(r"^\d+(\.\d+)?$", kv["minutes"].strip()):
             raise KitError("Error: minutes must be a number")
+        minutes = float(kv["minutes"])
         if minutes != minutes or minutes in (float("inf"), float("-inf")) or minutes < 0:
             raise KitError("Error: minutes must be a number of 0 or more")
         if minutes == int(minutes):
@@ -211,6 +212,11 @@ def log_add(kv):
     d = worklog_dir()
     os.makedirs(d, exist_ok=True)
     with Lock(d):
+        newest = [f for f in day_files(d) if f > date + ".json"]
+        if newest:
+            # Writing into an earlier day would break the chain (verify reads days in date order).
+            raise KitError("Error: the computer clock says %s, but the log already has entries for %s. "
+                           "Check the date and time, then try again." % (date, newest[-1][:-5]))
         path = os.path.join(d, date + ".json")
         day = read_day(path) if os.path.exists(path) else {"date": date, "entries": []}
         # prev: last entry of this day, else of the latest earlier day that has entries
@@ -268,8 +274,36 @@ def log_verify(d=None):
     return True, "OK: %d entries, chain intact" % n
 
 
+LOG_HELP = """kit log: the work log. One line per task. Entries are never edited, only added.
+
+  kit log add key=value ...       add an entry
+  kit log list [date=YYYY-MM-DD]  show one day (default: today)
+  kit log verify                  check that no entry was changed or removed
+
+Fields for add (key=value; put quotes around values with spaces):
+  task="..."          what was done (required for work entries)
+  client="..."        client name as in context/clients.csv
+  skill="..."         skill used; several: skill="summarize-thread, draft-reply"
+  minutes=<number>    the user's own time. Ask them, never guess. Leave out if unknown
+  files="a.md,b.md"   output files, comma separated
+  outcome=done|draft
+  billable=no         own work that is not billed (default: billable)
+  notes="..."         anything else, for example "Nothing sent"
+  corrects=<id>       to fix an entry: add a new one that names the old id
+  kind=note           a note instead of work (kind=work is the default)
+
+Example: one job with several steps and files, logged once at the end:
+  ./kit log add client="Bloem & Co" task="Summary, invoice details, totals and email" skill="summarize-thread, draft-reply" minutes=15 files="outputs/summary.md,outputs/email.md" outcome=draft notes="Nothing sent"
+
+Entries of kind "tool" and "blocked" are written by the security check for each command it checks.
+Only "work" entries count for hours: kit report from=YYYY-MM-DD to=YYYY-MM-DD"""
+
+
 def cmd_log(args):
     sub = args[0] if args else ""
+    if sub in ("", "help", "-h", "--help"):
+        print(LOG_HELP)
+        return 0
     kv = parse_kv(args[1:])
     if sub == "add":
         try:
@@ -290,6 +324,10 @@ def cmd_log(args):
             line += e.get("task") or e.get("notes") or ""
             if e.get("minutes"):
                 line += " (%s min)" % canonical(e["minutes"])
+            if e.get("kind") == "work" and e.get("billable") is False:
+                line += " [not billable]"
+            if e.get("corrects"):
+                line += " [corrects %s]" % e["corrects"]
             print(line)
     elif sub == "verify":
         ok, msg = log_verify()
@@ -298,7 +336,7 @@ def cmd_log(args):
             return 0
         fail(msg)
     else:
-        fail("Usage: kit log add|list|verify")
+        fail("Unknown: kit log %s\n\n%s" % (sub, LOG_HELP))
     return 0
 
 
@@ -318,34 +356,58 @@ def cmd_report(args):
     by = o.get("by") or "client"
     fmt = o.get("format") or "text"
     if by not in ("client", "skill", "day"):
-        fail("by must be client, skill or day")
+        fail("Error: by must be client, skill or day")
     if fmt not in ("text", "md", "json"):
-        fail("format must be text, md or json")
+        fail("Error: format must be text, md or json")
+    for k, v in (("from", frm), ("to", to)):
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", v):
+            fail("Error: %s must be a date like 2026-12-01" % k)
     d = worklog_dir()
     groups = {}
     missing = []
-    for f in day_files(d):
-        date = f[:-5]
+    with_samples = truthy(o.get("samples", ""))
+    skipped_samples = 0
+    entries = [(f[:-5], e) for f in day_files(d) for e in read_day(os.path.join(d, f)).get("entries", [])]
+    ids = {e.get("id") for _, e in entries}
+    # A correction replaces the entry it corrects, and counts on the day of that original entry,
+    # so a month that is already invoiced does not change. A correction of a correction works the same way.
+    corrected_by = {}
+    for _, e in entries:
+        if e.get("corrects") in ids:
+            corrected_by[e["corrects"]] = e
+
+    def final(e):
+        seen = set()
+        while e.get("id") in corrected_by and e.get("id") not in seen:
+            seen.add(e.get("id"))
+            e = corrected_by[e["id"]]
+        return e
+    for date, orig in entries:
+        if orig.get("corrects") in ids:
+            continue  # counted at the original entry
         if date < frm or date > to:
             continue
-        for e in read_day(os.path.join(d, f)).get("entries", []):
-            if e.get("kind") != "work":
+        e = final(orig)
+        if e.get("kind") != "work":
+            continue
+        if o.get("client") and (e.get("client", "").lower() != o["client"].lower()):
+            continue
+        if "billable" in o and o["billable"] != "":
+            want = truthy(o["billable"])
+            if (e.get("billable") is not False) != want:
                 continue
-            if o.get("client") and (e.get("client", "").lower() != o["client"].lower()):
-                continue
-            if "billable" in o and o["billable"] != "":
-                want = truthy(o["billable"])
-                if (e.get("billable") is not False) != want:
-                    continue
-            if "minutes" not in e:
-                missing.append((date, e.get("id", ""), e.get("task", "")))
-                continue
-            key = {"client": e.get("client") or "(no client)",
-                   "skill": e.get("skill") or "(none)", "day": date}[by]
-            g = groups.setdefault(key, [Decimal(0), Decimal(0)])
-            g[0] += Decimal(str(e["minutes"]))
-            if e.get("billable") is not False:
-                g[1] += Decimal(str(e["minutes"]))
+        if e.get("sample") is True and not with_samples:
+            skipped_samples += 1
+            continue
+        if "minutes" not in e:
+            missing.append((date, e.get("id", ""), e.get("task", "")))
+            continue
+        key = {"client": e.get("client") or "(no client)",
+               "skill": e.get("skill") or "(none)", "day": date}[by]
+        g = groups.setdefault(key, [Decimal(0), Decimal(0)])
+        g[0] += Decimal(str(e["minutes"]))
+        if e.get("billable") is not False:
+            g[1] += Decimal(str(e["minutes"]))
     tot = sum((g[0] for g in groups.values()), Decimal(0))
     totb = sum((g[1] for g in groups.values()), Decimal(0))
     keys = sorted(groups)
@@ -354,12 +416,15 @@ def cmd_report(args):
     if missing:
         miss_lines = ["", "%d work entries have no minutes and are NOT counted:" % len(missing)]
         miss_lines += ["- %s: %s" % (i, t) for (_, i, t) in missing]
+    if skipped_samples:
+        miss_lines += ["", "%d sample entries are not counted (add samples=yes to count them)." % skipped_samples]
     if fmt == "json":
         out = {"from": frm, "to": to, "by": by,
                "groups": {k: {"hours": float(hours(groups[k][0])),
                               "billable_hours": float(hours(groups[k][1]))} for k in keys},
                "total_hours": float(hours(tot)), "billable_hours": float(hours(totb)),
-               "entries_without_minutes": [{"date": a, "id": b, "task": c} for a, b, c in missing]}
+               "entries_without_minutes": [{"date": a, "id": b, "task": c} for a, b, c in missing],
+               "sample_entries_skipped": skipped_samples}
         text = json.dumps(out, indent=2, ensure_ascii=False)
     elif fmt == "md":
         lines = ["# Hours report %s to %s" % (frm, to), "",
@@ -398,6 +463,13 @@ def rx(p):
     return re.compile(p, re.IGNORECASE)
 
 
+def rule_parts(r):
+    """A rule is a regex string, or {"match": regex, "why": plain explanation for the user}."""
+    if isinstance(r, dict):
+        return r["match"], r.get("why", "")
+    return r, ""
+
+
 def load_rules():
     """Load rules.json plus extensions. Returns (rules, loaded_names, warnings)."""
     with open(os.path.join(ROOT, "security", "rules.json"), encoding="utf-8") as f:
@@ -420,7 +492,7 @@ def load_rules():
         for key, val in ext.items():
             if key == "description":
                 continue
-            if key in ("command_allow", "write_allow", "write_ask"):
+            if key in ("command_allow", "write_allow", "write_ask", "levels", "level_allow"):
                 warnings.append('%s: "%s" would loosen the rules. Edit rules.json by hand for that. Ignored.' % (name, key))
             elif key in list_keys:
                 cur = rules.setdefault(key, [])
@@ -437,6 +509,7 @@ def load_rules():
                 rules["default_decision"] = stricter(rules.get("default_decision", "ask"), val)
             else:
                 warnings.append('%s: unknown key "%s", ignored' % (name, key))
+    rules["_level"] = read_level()
     return rules, loaded, warnings
 
 
@@ -469,10 +542,14 @@ def glob_re(g):
     return rx("^" + out + "$")
 
 
+# The folder that relative paths start from. The kit folder, unless the hook learns the AI tool's own folder.
+CWD = [ROOT]
+
+
 def locate(p):
-    if p.startswith("~/"):
+    if p.startswith("~/") or p == "~":
         p = os.path.join(os.path.expanduser("~"), p[2:])
-    full = p if os.path.isabs(p) else os.path.join(ROOT, p)
+    full = p if os.path.isabs(p) else os.path.join(CWD[0], p)
     full = os.path.normpath(full)
     if os.path.exists(full):
         ab = os.path.realpath(full)
@@ -494,51 +571,407 @@ def path_match(globs, loc):
     return None
 
 
+LEVELS = ("strict", "basic", "auto")
+LEVEL_FILE = os.path.join(ROOT, "security", "level")
+
+
+def read_level():
+    """The security level: strict, basic (default) or auto. Only the user changes it, with: kit level <name>."""
+    try:
+        with open(LEVEL_FILE, encoding="utf-8") as f:
+            v = f.read().strip().lower()
+        return v if v in LEVELS else "basic"
+    except OSError:
+        return "basic"
+
+
+def level_rules(rules):
+    lv = rules.get("_level") or "basic"
+    return lv, rules.get("levels", {}).get(lv, {})
+
+
 def check_path(rules, mode, p):
     loc = locate(p)
     rel = loc["rel"]
+    lv, lr = level_rules(rules)
     g = path_match(rules.get("read_deny", []), loc)
     if g:
         return "deny", "%s is a secret or private file (rule %s)" % (rel, g)
     if mode == "read":
         if loc["outside"]:
-            return "ask", "%s is outside the kit folder" % p
+            dec = lr.get("read_outside", "ask")
+            return dec, "The AI wants to read a file outside the kit folder: %s" % p
         return "allow", "inside kit folder"
     if loc["outside"]:
         return "deny", "writing outside the kit folder is not allowed (%s)" % p
     g = path_match(rules.get("write_deny", []), loc)
     if g:
         return "deny", "%s is protected (rule %s). Only the owner edits it by hand" % (rel, g)
-    g = path_match(rules.get("write_ask", []), loc)
-    if g:
-        return "ask", "changing %s needs the owner's ok (rule %s)" % (rel, g)
     g = path_match(rules.get("write_allow", []), loc)
     if g:
         return "allow", "%s is a normal output location" % rel
-    return rules.get("default_decision", "ask"), "%s matches no rule" % rel
+    g = path_match(lr.get("write_allow", []), loc)
+    if g:
+        return "allow", "%s may be changed at level %s" % (rel, lv)
+    g = path_match(rules.get("write_ask", []), loc)
+    if g:
+        return "ask", "The AI wants to change %s." % rel
+    return rules.get("default_decision", "ask"), "The AI wants to write %s." % rel
 
 
-QUOTED = re.compile(r'"[^"]*"|\'[^\']*\'')
+# Redirects that only move error messages around or throw output away. They write no file.
+SAFE_REDIRECT = re.compile(r"(?<![\w>&])(?:[12]?>&[12]|&>\s*/dev/null|[12]?>\s*/dev/null)(?=\s|$|[;&|])")
+# Heredoc: cat > file <<'EOF' ... EOF. The body is data, not commands.
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][\w-]*)\1[^\n]*\n(.*?)(?:\n\2[ \t]*(?=\n|$)|$)", re.S)
+# Commands whose file arguments must be readable like the Read tool.
+READ_ONLY = ("cat", "head", "tail", "wc", "grep", "ls", "sort", "cut", "nl", "file", "stat", "tr")
+WRITERS = ("mkdir", "touch", "cp", "mv")
+KIT_NAMES = ("kit", "./kit", ".\\kit", "kit.cmd", "./kit.cmd", ".\\kit.cmd")
+# git options that write files, run programs or point git at other files. Blocked at every level.
+GIT_BAD = ("--output", "--no-index", "--ext-diff", "--textconv", "--exec-path", "--git-dir", "--work-tree",
+           "--upload-pack", "--config-env", "--output-directory", "--open-files-in-pager")
+FIND_ACTIONS = {"-exec", "-execdir", "-ok", "-okdir", "-delete", "-fls"}
+PLAIN_PATH_HINT = "Use a plain file path instead (no { }, <, $ or ~name)."
+
+
+def strip_heredocs(cmd):
+    """Remove heredoc bodies. Returns (command, has_substitution_in_an_unquoted_body)."""
+    subst = []
+
+    def repl(m):
+        if not m.group(1) and ("$(" in m.group(3) or "`" in m.group(3)):
+            subst.append(True)
+        return " "
+    return HEREDOC.sub(repl, cmd), bool(subst)
+
+
+def split_command(cmd):
+    """Split a shell command into parts at && || ; | and newlines, outside quotes.
+    Returns (parts, flags). flags can hold: subst ($( ), backticks, <( ), ( )), background (a lone &),
+    write (a > redirect), unclosed (a quote that never closes)."""
+    parts, cur, flags = [], [], set()
+    i, q, n = 0, None, len(cmd)
+    while i < n:
+        c, two = cmd[i], cmd[i:i + 2]
+        if q:
+            if q == '"' and (c == "`" or two == "$("):
+                flags.add("subst")
+            cur.append(c)
+            if c == "\\" and q == '"' and i + 1 < n:
+                cur.append(cmd[i + 1])
+                i += 1
+            elif c == q:
+                q = None
+            i += 1
+            continue
+        if c in "'\"":
+            q = c
+        elif c == "\\" and i + 1 < n:
+            cur.append(c + cmd[i + 1])
+            i += 2
+            continue
+        elif two in ("&&", "||"):
+            parts.append("".join(cur))
+            cur = []
+            i += 2
+            continue
+        elif c in ";|\n":
+            parts.append("".join(cur))
+            cur = []
+            i += 1
+            continue
+        elif c == "&":
+            flags.add("background")
+        elif c == ">":
+            flags.add("write")
+        elif c in "`()" or two == "$(":
+            flags.add("subst")
+        cur.append(c)
+        i += 1
+    if q:
+        flags.add("unclosed")
+    parts.append("".join(cur))
+    return [p.strip() for p in parts if p.strip()], flags
+
+
+def command_name(word):
+    """Lowercase command name without .exe, so Cat, HEAD and cat.exe count as cat, head and cat."""
+    name = word.lower()
+    return name[:-4] if name.endswith(".exe") else name
+
+
+def unquoted(part):
+    return re.sub(r"'[^']*'|\"[^\"]*\"", "", part)
+
+
+def expand(a):
+    """A path argument, with globs expanded inside the current folder."""
+    import glob
+    full = os.path.expanduser(a)
+    if any(ch in a for ch in "*?["):
+        base = full if os.path.isabs(full) else os.path.join(CWD[0], full)
+        return glob.glob(base) or [a]
+    return [a]
+
+
+def worst(results):
+    """The strictest of several (decision, reason) results, or None if all are fine."""
+    bad = [r for r in results if r and r[0] != "allow"]
+    if not bad:
+        return None
+    return max(bad, key=lambda r: STRICT[r[0]])
+
+
+def check_file_args(rules, paths, mode="read"):
+    """Every path must pass the read (or write) check. Returns None or (decision, reason)."""
+    out = []
+    for a in paths:
+        if a.startswith("~") and not (a == "~" or a.startswith("~/")):
+            return "deny", "a ~name path can point outside the kit. " + PLAIN_PATH_HINT
+        for p in expand(a):
+            out.append(check_path(rules, mode, p))
+    return worst(out)
+
+
+def check_folders(rules, folders):
+    """Searching whole folders is fine inside the kit, but not through a folder that holds private files
+    (the kit folder itself holds secrets/ and .env)."""
+    import glob
+    bad = check_file_args(rules, folders)
+    if bad:
+        return bad
+    for f in folders:
+        full = os.path.expanduser(f)
+        full = os.path.realpath(full if os.path.isabs(full) else os.path.join(CWD[0], full))
+        if not os.path.isdir(full):
+            continue
+        for private in [os.path.join(ROOT, "secrets")] + glob.glob(os.path.join(ROOT, ".env*")):
+            pr = os.path.realpath(private)
+            if pr == full or pr.startswith(full + os.sep):
+                return "deny", ("a search through %s would also reach private files (secrets/, .env). "
+                                "Search the folders you need instead, like context/ or inbox/." % (f if f != "." else "the whole kit"))
+    return None
+
+
+def redirect_targets(part):
+    """Files a part writes with > or >>, as (path, replaces_file)."""
+    return [(m.group(2), m.group(1) == ">") for m in re.finditer(r"(>>?)\s*([^\s;&|<>]+)", unquoted(part))]
+
+
+def overwrite_check(p):
+    """Replacing a file that already exists in outputs/ asks first: the old version would be lost."""
+    loc = locate(p)
+    if not loc["outside"] and loc["rel"].startswith("outputs/") and os.path.isfile(loc["abs"]):
+        name, ext = os.path.splitext(loc["rel"])
+        return "ask", ("This replaces %s, which already exists. The old version is lost. "
+                       "To keep it, save under a new name like %s-v2%s." % (loc["rel"], name, ext))
+    return None
+
+
+def check_args(rules, name, part):
+    """Extra checks for allowed commands whose arguments reach files. Returns None or (decision, reason)."""
+    import shlex
+    reads = name in READ_ONLY or name in WRITERS or name in ("date", "git", "find") or name in KIT_NAMES
+    if not reads:
+        return None
+    if name in KIT_NAMES:
+        # Only "kit check scan <file>" reads a file the user names. Other kit commands check their own input.
+        try:
+            rest = shlex.split(part)[1:]
+        except ValueError:
+            return "ask", "could not read the command"
+        if rest[:2] == ["check", "scan"] and len(rest) > 2:
+            if "$" in rest[2] or any(ch in rest[2] for ch in "{}<"):
+                return "deny", "a $ name or braces could point to any file. " + PLAIN_PATH_HINT
+            return check_file_args(rules, rest[2:3])
+        return None
+    if "$" in re.sub(r"'[^']*'", "", part):
+        return "deny", "a $ name could point to any file. " + PLAIN_PATH_HINT
+    odd = "<" if name == "find" else "{}<"  # find uses {} for -exec, which asks below
+    if any(ch in unquoted(part).replace("<(", "") for ch in odd):
+        return "deny", "braces or < can point to other files. " + PLAIN_PATH_HINT
+    try:
+        words = shlex.split(part)
+    except ValueError:
+        return "ask", "could not read the command"
+    rest = words[1:]
+    if name == "date":
+        # BSD/macOS date -j -f is a date format, not a file. GNU date -f reads a file (and refuses -j).
+        if "-j" not in rest and any(w.startswith("-f") or w.startswith("--file") for w in rest):
+            return "deny", "date -f reads a file. Use ./kit or cat to read files."
+        return None
+    if name == "git":
+        for w in rest[1:]:
+            opt = w.split("=", 1)[0]
+            if opt == "-c" or opt == "-C" or (opt.startswith("--") and len(opt) >= 4 and
+                                             any(b.startswith(opt) for b in GIT_BAD)):
+                return "deny", "git option %s can write or read other files. Use plain git status, log, diff or show." % opt[:30]
+        return None
+    if name == "find":
+        act = next((w for w in rest if w in FIND_ACTIONS or w.startswith("-fprint")), None)
+        if act:
+            return "ask", "find with %s runs, deletes or writes files" % act
+        starts = []
+        for w in rest:
+            if w.startswith("-") or w in ("(", "!", ")"):
+                break
+            starts.append(w)
+        return check_file_args(rules, starts or ["."])  # find shows names, not file contents
+    flags = [w for w in rest if w.startswith("-") and w != "-"]
+    args = [w for w in rest if not w.startswith("-") or w == "-"]
+    if name in WRITERS:
+        if name == "touch" or name == "mkdir":
+            return check_file_args(rules, args, "write")
+        if len(args) < 2:
+            return "ask", "could not tell what %s copies or moves" % name
+        src = check_file_args(rules, args[:-1], "write" if name == "mv" else "read")
+        return worst([src, check_file_args(rules, args[-1:], "write")])
+    if any(f.startswith("--") and ("file" in f or "from" in f or "output" in f) for f in flags):
+        return "deny", "an option that reads a list of files or writes a file. " + PLAIN_PATH_HINT
+    if name == "sort" and any(not f.startswith("--") and "o" in f for f in flags):
+        return "ask", "sort -o writes a file"
+    if name == "grep":
+        pattern_in_flag, recursive = False, False
+        for f in flags:
+            if f.startswith("--recursive") or f.startswith("--dereference-recursive") or f.startswith("--dir"):
+                recursive = True
+            if f.startswith("--regexp"):
+                pattern_in_flag = True
+            if not f.startswith("--"):
+                for ch in f[1:]:
+                    if ch in "rRd":
+                        recursive = True
+                    if ch == "f":
+                        return "deny", "grep -f reads patterns from a file. Put the search text in the command."
+                    if ch == "e":
+                        pattern_in_flag = True
+                        break  # the rest of this word is the pattern
+        if not pattern_in_flag and args:
+            args = args[1:]  # the first argument is the search text, not a file
+        if recursive:
+            return check_folders(rules, [a for a in args if a != "-"] or ["."])
+    return check_file_args(rules, [a for a in args if a != "-"])
+
+
+def check_part(rules, part):
+    """Decision for one simple command (no chain). Returns (decision, reason) or (None, reason)."""
+    lv, lr = level_rules(rules)
+    words = part.split()
+    name = command_name(words[0]) if words else ""
+    # A simple loop: "for x in a b c; do <command>; done". The loop words are data; the command inside is checked.
+    if name == "for" and re.match(r"^for\s+[A-Za-z_]\w*\s+in(\s|$)", part):
+        return "allow", "a loop over a list of words"
+    if name == "done" and len(words) == 1:
+        return "allow", "end of a loop"
+    if name == "do" and len(words) == 1:
+        return "allow", "start of a loop body"
+    if name == "do" and len(words) > 1:
+        return check_part(rules, part[part.index("do") + 2:].strip())
+    # sed that only prints lines (sed -n '1,40p' file) just reads.
+    if name == "sed":
+        import shlex
+        try:
+            sw = shlex.split(part)[1:]
+        except ValueError:
+            sw = []
+        flags = [w for w in sw if w.startswith("-")]
+        args = [w for w in sw if not w.startswith("-")]
+        if flags == ["-n"] and args and re.match(r"^(\d+|\$)(,(\d+|\$))?p$", args[0]):
+            bad = check_file_args(rules, args[1:]) if args[1:] else None
+            if "$" in unquoted(part).replace("$p", "") or any(ch in unquoted(part) for ch in "{}<"):
+                bad = ("deny", "a $ name or braces could point to any file. " + PLAIN_PATH_HINT)
+            return bad or ("allow", "sed that only prints lines")
+    if name == "cd":
+        target = os.path.expanduser(" ".join(words[1:]).strip("\"'") or "~")
+        full = os.path.realpath(target if os.path.isabs(target) else os.path.join(CWD[0], target))
+        CWD[0] = full  # later parts of the chain run there
+        loc = locate(full)
+        if not loc["outside"] or lr.get("read_outside") == "allow":
+            return "allow", "cd inside the kit folder"
+        return None, "cd to a folder outside the kit"
+    if name == "rm":
+        import shlex
+        try:
+            targets = [w for w in shlex.split(part)[1:] if not w.startswith("-")]
+        except ValueError:
+            targets = []
+        bad = check_file_args(rules, targets, "write") if targets else None
+        if bad and bad[0] == "deny":
+            return bad
+    for r in rules.get("command_allow", []):
+        if rx(r).search(part):
+            bad = check_args(rules, name, part)
+            if bad:
+                return bad
+            return "allow", "command matches allow rule " + r
+    if name in WRITERS:
+        if lr.get("file_changes") == "allow" or name in ("mkdir", "touch"):
+            bad = check_args(rules, name, part)
+            if not bad:
+                return "allow", "%s inside places you may change at level %s" % (name, lv)
+            if bad[0] == "deny":
+                return bad
+    for r in rules.get("level_allow", {}).get(lv, []):
+        if rx(r).search(part):
+            return "allow", "allowed at level %s (rule %s)" % (lv, r)
+    for r in rules.get("command_ask", []):
+        pat, why = rule_parts(r)
+        if rx(pat).search(part):
+            return "ask", why or "command matches ask rule " + pat
+    if lr.get("unknown_command") == "allow":
+        return "allow", "level %s allows other commands" % lv
+    return None, "The AI wants to run a command the kit does not know. Approve it only if you understand what it does."
 
 
 def check_command(rules, cmd):
     cmd = cmd.strip()
     for r in rules.get("command_deny", []):
-        if rx(r).search(cmd):
-            return "deny", "command matches deny rule " + r
-    stripped = QUOTED.sub('""', cmd)
-    chained = bool(re.search(r"[;&|\n]", stripped))
-    no_single = re.sub(r"'[^']*'", "", cmd)
-    if "$(" in no_single or "`" in no_single:
-        chained = True
-    if not chained:
-        for r in rules.get("command_allow", []):
-            if rx(r).search(cmd):
-                return "allow", "command matches allow rule " + r
-    for r in rules.get("command_ask", []):
-        if rx(r).search(cmd):
-            return "ask", "command matches ask rule " + r
-    return rules.get("default_decision", "ask"), ("chained command, check each part" if chained else "command matches no rule")
+        pat, why = rule_parts(r)
+        if rx(pat).search(cmd):
+            return "deny", why or "command matches deny rule " + pat
+    lv, lr = level_rules(rules)
+    body, heredoc_subst = strip_heredocs(SAFE_REDIRECT.sub(" ", cmd))
+    parts, flags = split_command(body)
+    if heredoc_subst:
+        flags.add("subst")
+    saved = CWD[0]
+    try:
+        results = []
+        for p in parts:
+            res = check_part(rules, p)
+            targets = redirect_targets(p)
+            if targets:
+                w = check_file_args(rules, [t for t, _ in targets], "write")
+                if not w:
+                    w = worst([overwrite_check(t) for t, replaces in targets if replaces])
+                if w and (w[0] == "deny" or res[0] == "allow"):
+                    res = w
+            results.append((p, res))
+    finally:
+        CWD[0] = saved
+    for p, (dec, why) in results:
+        if dec == "deny":
+            return "deny", why
+    flags.discard("write")  # each > target was checked above
+    if lr.get("unknown_command") == "allow":
+        flags.discard("background")
+        flags.discard("subst")
+    if not flags and results and all(dec == "allow" for _, (dec, _) in results):
+        if len(results) == 1:
+            return results[0][1]
+        return "allow", "every part of the chain is allowed"
+    for p, (dec, why) in results:
+        if dec == "ask":
+            return "ask", why if len(results) == 1 else "%s (in: %s)" % (why, p[:60])
+    default = rules.get("default_decision", "ask")
+    if "subst" in flags or "unclosed" in flags:
+        return default, "The command runs another command inside it, so the kit cannot check it. Approve it only if you understand it."
+    if "background" in flags:
+        return default, "The command keeps running in the background. Approve it only if you understand it."
+    for p, (dec, why) in results:
+        if dec != "allow":
+            return default, why if len(results) == 1 else "%s (in: %s)" % (why, p[:60])
+    return default, "The AI wants to run a command the kit does not know. Approve it only if you understand what it does."
 
 
 def check_tool(rules, name):
@@ -554,7 +987,8 @@ def check_tool(rules, name):
     for rule in rules.get("mcp_tool_rules", []):
         if rx(rule["match"]).search(tool):
             if best is None or STRICT[rule["decision"]] > STRICT[best]:
-                best, why = rule["decision"], 'connector tool "%s" matches rule "%s"' % (tool, rule["match"])
+                best = rule["decision"]
+                why = rule.get("why") or 'connector tool "%s" matches rule "%s"' % (tool, rule["match"])
     if best:
         return best, why
     return rules.get("default_decision", "ask"), 'connector tool "%s" matches no rule' % tool
@@ -606,6 +1040,7 @@ def selftest():
             cases = json.load(fh)["cases"]
         for c in cases:
             t, inp, exp = c["type"], c["input"], c["expect"]
+            rules["_level"] = c.get("level", "basic")
             if t == "command":
                 got = check_command(rules, inp)[0]
             elif t in ("read", "write"):
@@ -619,7 +1054,7 @@ def selftest():
                 passed += 1
             else:
                 failed += 1
-                lines.append("FAIL %s: %s %s expected %s, got %s" % (f, t, inp[:70], exp, got))
+                lines.append("FAIL %s: [%s] %s %s expected %s, got %s" % (f, rules["_level"], t, inp[:70], exp, got))
     return passed, failed, lines, loaded, warnings
 
 
@@ -629,7 +1064,8 @@ def core_files():
     for base, dirs, files in os.walk(os.path.join(ROOT, "core")):
         dirs[:] = [d for d in dirs if d != "__pycache__"]
         for f in files:
-            if f.endswith(".pyc"):
+            # Files the computer makes by itself (Finder, Windows Explorer) must not break the seal.
+            if f.endswith(".pyc") or f.startswith(".") or f.lower() in ("thumbs.db", "desktop.ini"):
                 continue
             out.append(os.path.relpath(os.path.join(base, f), ROOT).replace("\\", "/"))
     for extra in ("kit", "kit.cmd", "security/rules.json"):
@@ -709,57 +1145,116 @@ def cmd_check(args):
     if sub == "show":
         print(json.dumps({"extensions_loaded": loaded, "warnings": warnings, "rules": rules}, indent=2, ensure_ascii=False))
         return 0
-    fail("Usage: kit check scan|command|read|write|tool|selftest|show|integrity|seal")
+    fail("Usage: kit check scan|command|read|write|tool|selftest|show|integrity|seal\nRun kit help to see all commands.")
+
+
+def hook_log_text(name, target):
+    """What the hook writes in the work log: the command, with Google search words and addresses left out."""
+    t = target[len(ROOT):].lstrip("/") if target.startswith(ROOT) else target
+    if name == "Bash" and re.search(r"\bkit(\.cmd)?\s+google\b", t):
+        words = t.split()
+        i = next(k for k, w in enumerate(words) if w == "google")
+        t = " ".join(words[:i + 3]) + (" ..." if len(words) > i + 3 else "")
+    return ("%s: %s" % (name, t))[:200]
+
+
+LEVEL_TEXT = {
+    "strict": "Strict: the most questions. Also asks before changing your business files in context/ and inbox/, and before anything unusual.",
+    "basic": "Basic (default): asks only before things that matter: deleting, moving or replacing files, creating or changing a skill, installing software, running new code, reading outside the kit folder, and Google drafts or sign-in.",
+    "auto": "Auto: the fewest questions. Still asks before deleting files, installing software and anything in your Google account.",
+}
+
+
+def cmd_level(args):
+    """kit level: show the security level. kit level <strict|basic|auto>: change it (the user does this, not the AI)."""
+    if not args:
+        lv = read_level()
+        print("Security level: " + LEVEL_TEXT[lv])
+        print("Change it in your own terminal with: ./kit level strict, ./kit level basic or ./kit level auto")
+        return 0
+    want = args[0].strip().lower()
+    if want not in LEVELS:
+        fail("Error: level must be strict, basic or auto")
+    with open(LEVEL_FILE, "w", encoding="utf-8", newline="\n") as f:
+        f.write(want + "\n")
+    print("Security level is now: " + LEVEL_TEXT[want])
+    print("Always the same at every level: secrets stay unreadable, the kit's own rules and code stay locked, and deleting, sending or sharing always asks first.")
+    return 0
 
 
 def cmd_hook():
-    raw = sys.stdin.read()
+    """Claude Code PreToolUse hook. Any error blocks the tool call (exit 2): it never fails open."""
+    try:
+        return hook_decide()
+    except SystemExit:
+        raise
+    except BaseException as ex:  # noqa: B902 - fail closed on anything
+        try:
+            sys.stderr.write("Security hook error: %s\n" % ex)
+        except Exception:
+            pass
+        return 2
+
+
+def hook_decide():
+    raw = sys.stdin.buffer.read().decode("utf-8", "replace")
     try:
         ev = json.loads(raw)
-        if not isinstance(ev, dict):
-            return 0
     except ValueError:
-        return 0
-    try:
-        if os.path.exists(SEAL):
-            ok, lines = integrity()
-            if not ok:
-                first = lines[0].replace("CHANGED: ", "")
-                sys.stderr.write("Security files were changed (%s). Stopped. Tell the kit owner, or reinstall the kit with: git checkout .\n" % first)
-                return 2
-        name = ev.get("tool_name", "")
-        ti = ev.get("tool_input") or {}
-        rules, _, _ = load_rules()
-        if name == "Bash":
-            target = ti.get("command", "")
-            dec, why = check_command(rules, target)
-        elif name == "Read":
-            target = ti["file_path"]
-            dec, why = check_path(rules, "read", target)
-        elif name in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
-            target = ti.get("file_path") or ti["notebook_path"]
-            dec, why = check_path(rules, "write", target)
-        elif name.startswith("mcp__"):
-            target = name
-            dec, why = check_tool(rules, name)
-        else:
-            return 0
-    except Exception as ex:
-        sys.stderr.write("Security hook error: %s\n" % ex)
+        sys.stderr.write("Security hook error: the AI tool sent something that is not JSON\n")
         return 2
-    if not (name == "Read" and dec == "allow"):
+    if not isinstance(ev, dict):
+        sys.stderr.write("Security hook error: unexpected input\n")
+        return 2
+    if os.path.exists(SEAL):
+        ok, lines = integrity()
+        if not ok:
+            first = lines[0].replace("CHANGED: ", "")
+            sys.stderr.write("Security files were changed (%s). Stopped. Tell the kit owner, or restore the locked files with: git checkout -- core kit kit.cmd security/rules.json\n" % first)
+            return 2
+    cwd = ev.get("cwd")
+    if isinstance(cwd, str) and os.path.isdir(cwd):
+        CWD[0] = os.path.realpath(cwd)
+    name = ev.get("tool_name", "")
+    ti = ev.get("tool_input") or {}
+    if not isinstance(ti, dict):
+        raise ValueError("tool_input is not an object")
+    rules, _, _ = load_rules()
+    quiet = False  # allowed reads are not logged
+    if name == "Bash":
+        target = ti.get("command", "")
+        dec, why = check_command(rules, target)
+    elif name == "Read":
+        target = ti["file_path"]
+        dec, why = check_path(rules, "read", target)
+        quiet = True
+    elif name in ("Grep", "Glob"):
+        target = ti.get("path") or CWD[0]
+        dec, why = check_path(rules, "read", target)
+        quiet = True
+    elif name in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
+        target = ti.get("file_path") or ti["notebook_path"]
+        dec, why = check_path(rules, "write", target)
+        if name == "Write" and dec == "allow":
+            dec, why = overwrite_check(target) or (dec, why)
+    elif name.startswith("mcp__"):
+        target = name
+        dec, why = check_tool(rules, name)
+    else:
+        return 0
+    if not (quiet and dec == "allow"):
         try:
-            t = target[len(ROOT):].lstrip("/") if target.startswith(ROOT) else target
             log_add({"kind": "blocked" if dec == "deny" else "tool", "tool": "claude-code",
-                     "task": ("%s: %s" % (name, t))[:200], "outcome": dec, "notes": why})
+                     "task": hook_log_text(name, target), "outcome": dec, "notes": why})
         except Exception:
             pass  # a failure to log must not stop the hook
     if dec == "deny":
         sys.stderr.write("Blocked by security rules: %s\n" % why)
         return 2
-    if dec == "ask":
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask",
-                                                 "permissionDecisionReason": why}}, separators=(",", ":"), ensure_ascii=False))
+    # Say "allow" out loud too: otherwise the AI tool falls back to its own rules and asks anyway.
+    out = json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": dec,
+                                             "permissionDecisionReason": why}}, separators=(",", ":"))
+    sys.stdout.write(out + "\n")
     return 0
 
 
@@ -875,12 +1370,21 @@ def cmd_pdf(args):
     browser = find_browser()
     if not browser:
         fail("No Chrome or Edge found. Open the HTML file and use Print, Save as PDF.", 2)
+    import pathlib
     prof = tempfile.mkdtemp(prefix="kit-pdf-")
-    url = "file://" + os.path.realpath(src) if not sys.platform.startswith("win") else "file:///" + os.path.realpath(src).replace("\\", "/")
+    url = pathlib.Path(os.path.realpath(src)).as_uri()
+    # Write to a temp file first, so an old PDF is never mistaken for a new one.
+    fd, tmp_pdf = tempfile.mkstemp(dir=os.path.dirname(pdf), prefix=".tmp-", suffix=".pdf")
+    os.close(fd)
+    os.remove(tmp_pdf)
+    # Every web request goes to a dead proxy and WebRTC may not go around it: the page cannot send data anywhere.
+    # (Turning scripts off is not possible: headless Chrome then makes no PDF.)
     base = [browser, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-            "--user-data-dir=" + prof, "--print-to-pdf=" + pdf]
+            "--proxy-server=127.0.0.1:9", "--proxy-bypass-list=<-loopback>",
+            "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+            "--user-data-dir=" + prof, "--print-to-pdf=" + tmp_pdf]
     err = ""
-    for extra in ([], ["--no-sandbox", "--blink-settings=scriptEnabled=false"]):
+    for extra in ([], ["--no-sandbox"]):
         try:
             r = subprocess.run(base[:1] + extra + base[1:] + [url], timeout=45,
                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -888,14 +1392,19 @@ def cmd_pdf(args):
             err = err[0][:200]
         except subprocess.TimeoutExpired:
             err = "the browser took too long"
-        if os.path.exists(pdf):
+        if os.path.exists(tmp_pdf) and os.path.getsize(tmp_pdf) > 0:
             if extra:
-                sys.stderr.write("Note: Chrome's own sandbox could not start here (your AI tool already sandboxes it), so the PDF was made without it and with scripts off.\n")
+                sys.stderr.write("Note: Chrome's own sandbox could not start here (your AI tool already sandboxes it), so the PDF was made without it.\n")
             break
     shutil.rmtree(prof, ignore_errors=True)
-    if not os.path.exists(pdf):
+    if not (os.path.exists(tmp_pdf) and os.path.getsize(tmp_pdf) > 0):
+        try:
+            os.remove(tmp_pdf)
+        except OSError:
+            pass
         fail("No PDF was made." + (" Browser said: " + err if err else "") +
              " Try again in a normal terminal window, or open the HTML file and use Print, Save as PDF.")
+    os.replace(tmp_pdf, pdf)
     print(pdf)
     return 0
 
@@ -938,6 +1447,7 @@ def cmd_doctor():
     except Exception as ex:
         bad = True
         line("FAIL", "Integrity seal: %s" % ex)
+    line("ok", "Security level: " + read_level() + " (see: kit level)")
     b = find_browser()
     line("ok" if b else "warn", "Browser for PDF: " + (b if b else "none found, PDF will not work"))
     found = [t for t in ("claude", "codex", "gemini") if shutil.which(t)]
@@ -949,7 +1459,17 @@ def cmd_doctor():
     return 0
 
 
+def utf8_streams():
+    """Write UTF-8 even where Windows would use an old code page (output to a pipe), so text like "→" never crashes."""
+    for st in (sys.stdout, sys.stderr):
+        try:
+            st.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+
 def main(argv):
+    utf8_streams()
     if not argv or argv[0] in ("help", "-h", "--help"):
         print(HELP)
         return 0
@@ -963,6 +1483,8 @@ def main(argv):
             return cmd_check(rest)
         if cmd == "hook":
             return cmd_hook()
+        if cmd == "level":
+            return cmd_level(rest)
         if cmd == "calc":
             return cmd_calc(rest)
         if cmd == "pdf":

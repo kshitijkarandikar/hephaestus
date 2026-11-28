@@ -7,13 +7,15 @@ cd "$(dirname "$0")" || exit 1
 
 PROMPT_SETUP="Read setup/BOOTSTRAP.md and do the first run of this kit."
 PROMPT_NORMAL="What can you do in this folder?"
-if grep -qs "First run, kit is healthy" worklog/*.json; then PROMPT="$PROMPT_NORMAL"; else PROMPT="$PROMPT_SETUP"; fi
+# Look for the real first-run entry (its notes field), not a logged command that mentions it.
+if grep -qs '"notes": "First run, kit is healthy"' worklog/*.json; then PROMPT="$PROMPT_NORMAL"; else PROMPT="$PROMPT_SETUP"; fi
 
 if [ "$1" = "pack" ]; then
   mkdir -p outputs
   {
     printf '# PACK: paste or upload this once at the start of a chat\n\nYou have no file access. Everything you need is below. When a task matches a skill, follow that skill'"'"'s steps. Output files as text I can copy.\n\n'
-    for f in AGENTS.md security/policy.md context/business.md context/brand-voice.md context/rates.csv context/clients.csv context/invoices-log.csv skills/*/SKILL.md; do
+    for f in AGENTS.md security/policy.md context/business.md context/rates.csv context/clients.csv context/invoices-log.csv skills/*/SKILL.md; do
+      case "$f" in skills/make-it-mine/*) continue ;; esac  # needs file access, not for a chat window
       printf '## FILE: %s\n' "$f"; cat "$f"; printf '\n'
     done
   } > outputs/pack.md

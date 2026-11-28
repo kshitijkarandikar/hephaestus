@@ -1,4 +1,4 @@
-number,date,client,description,amount_ex_vat_eur,vat_eur,total_eur,due_date,status,paid_date
+number,date,client,description,amount_ex_vat,vat,total,due_date,status,paid_date
 2026-009,2026-10-01,Acme Bikes,UX audit,1800.00,378.00,2178.00,2026-10-15,paid,2026-10-12
 2026-010,2026-10-20,Bloem & Co,Brand identity package (part 1),2250.00,472.50,2722.50,2026-11-03,unpaid,
 2026-011,2026-11-02,Kleur Kids,Design work 20 hours,1900.00,399.00,2299.00,2026-11-16,paid,2026-11-05

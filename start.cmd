@@ -3,11 +3,14 @@ rem One command to get started on Windows:   start.cmd
 rem   start.cmd            start the first AI tool found in this folder
 rem   start.cmd claude     start a specific tool (also: codex, gemini)
 rem   start.cmd pack       make outputs\pack.md for a chat window (no AI tool needed)
+setlocal
 cd /d "%~dp0"
 
-set "PROMPT=Read setup/BOOTSTRAP.md and do the first run of this kit."
-findstr /s /m /c:"First run, kit is healthy" worklog\*.json >nul 2>nul
-if not errorlevel 1 set "PROMPT=What can you do in this folder?"
+rem KITPROMPT, not PROMPT: PROMPT is the name of cmd's own prompt setting.
+set "KITPROMPT=Read setup/BOOTSTRAP.md and do the first run of this kit."
+rem Look for the real first-run entry (its notes field), not a logged command that mentions it.
+findstr /r /m /c:"notes.: .First run, kit is healthy" worklog\*.json >nul 2>nul
+if not errorlevel 1 set "KITPROMPT=What can you do in this folder?"
 if errorlevel 1 set "FIRSTRUN=1"
 
 if /i "%~1"=="pack" goto pack
@@ -32,9 +35,9 @@ if errorlevel 1 (
 echo.
 echo Starting %CHOICE% in this folder.
 if defined FIRSTRUN echo First run: the AI checks the kit, about a minute.
-echo If it does not start by itself, type:  %PROMPT%
+echo If it does not start by itself, type:  %KITPROMPT%
 echo.
-if /i "%CHOICE%"=="gemini" (gemini) else (%CHOICE% "%PROMPT%")
+if /i "%CHOICE%"=="gemini" (gemini) else (%CHOICE% "%KITPROMPT%")
 exit /b
 
 :pack
@@ -44,9 +47,15 @@ if not exist outputs mkdir outputs
   echo.
   echo You have no file access. Everything you need is below. When a task matches a skill, follow that skill's steps. Output files as text I can copy.
   echo.
-  for %%f in (AGENTS.md security\policy.md context\business.md context\brand-voice.md context\rates.csv context\clients.csv context\invoices-log.csv skills\*\SKILL.md) do (
+  for %%f in (AGENTS.md security\policy.md context\business.md context\rates.csv context\clients.csv context\invoices-log.csv) do (
     echo ## FILE: %%f
     type "%%f"
+    echo.
+  )
+  rem cmd cannot use a wildcard for the folder part, so walk the skill folders. make-it-mine needs file access, so it is left out.
+  for /d %%d in (skills\*) do if exist "%%d\SKILL.md" if /i not "%%~nxd"=="make-it-mine" (
+    echo ## FILE: %%d\SKILL.md
+    type "%%d\SKILL.md"
     echo.
   )
 ) > outputs\pack.md

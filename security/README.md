@@ -24,8 +24,10 @@
 - `deny`: blocked. The assistant gets an error message.
 - `ask`: you are asked to approve.
 - `allow`: runs.
-- Several rules match: the strictest wins. Order for commands: deny, allow, ask, default (`ask`).
-- A chained command (`a; b`, `a && b`, pipes) is never auto-allowed. Each part must be safe.
+- Several rules match: the strictest wins. Order for commands: deny, allow, the level's extra allows, ask, default (`ask`).
+- A chained command (`a; b`, `a && b`, pipes) is allowed only when every part is allowed.
+- The security level (`./kit level`: strict, basic, auto) changes only the grey zone: your own files, reading outside the kit, unknown commands, own code, moving files. Deny rules and the asks for deleting, publishing, installing and Google never change.
+- An ask rule can carry a plain reason for the user: `{"match": "<regex>", "why": "This deletes files. They cannot be brought back."}`. Write one for every ask rule you add.
 
 ## Add your own rule (5 minutes)
 

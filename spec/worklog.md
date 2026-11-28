@@ -53,6 +53,8 @@ canonical(x)       = JSON text of x as defined below
 hash = sha256_hex( prev + canonical(entry_without_hash) )     (the text encoded as UTF-8)
 ```
 
+If a day file later than today already exists (the clock went back, for example after travel), refuse: `Error: the computer clock says <today>, but the log already has entries for <later day>. Check the date and time, then try again.`, exit 1, write nothing. Writing into an earlier day would break the chain.
+
 `prev` is the `hash` of the last entry in the newest earlier position: the last entry of the same day if there is one, otherwise the last entry of the latest earlier day file that has entries, otherwise `""`.
 
 ### canonical JSON (must be identical in every language)
@@ -82,15 +84,19 @@ Default date: today. If no entries print `no entries for <date>`. Otherwise one 
 
 `<id> <time> [<kind>] <client>: <task or notes> (<minutes> min)`
 
-The `<client>: ` part appears only if there is a client. The `(<minutes> min)` part appears only if minutes is set and not 0.
+The `<client>: ` part appears only if there is a client. The `(<minutes> min)` part appears only if minutes is set and not 0. A work entry with `billable` false ends with ` [not billable]`; an entry with `corrects` ends with ` [corrects <id>]`.
+
+`kit log`, `kit log help`, `-h` or `--help`: print the help text (the subcommands, every field of `add` with one line each, an example of one job with several files logged once, and that only `work` entries count for hours), exit 0. Another subcommand: stderr `Unknown: kit log <sub>`, a blank line and the same help, exit 1.
 
 ## `kit report`
 
-An invalid `by` or `format` value: print `Error: by must be client, skill or day` or `Error: format must be text, md or json` to stderr, exit 1.
+An invalid `by` or `format` value: print `Error: by must be client, skill or day` or `Error: format must be text, md or json` to stderr, exit 1. A `from` or `to` that is not `YYYY-MM-DD`: `Error: <from|to> must be a date like 2026-12-01`, exit 1.
 
-Options (all `key=value`, all optional): `from` (default 0000-01-01), `to` (default 9999-12-31), `client` (case-insensitive exact match), `by` (`client`, `skill` or `day`, default `client`), `billable` (`true` or `false`), `format` (`text`, `md`, `json`, default `text`), `save` (`true` also writes the output to `ROOT/outputs/<today>-hours-report.md`, or `.json` for json, and prints `Saved outputs/<name>`).
+Options (all `key=value`, all optional): `from` (default 0000-01-01), `to` (default 9999-12-31), `client` (case-insensitive exact match), `by` (`client`, `skill` or `day`, default `client`), `billable` (`true` or `false`), `format` (`text`, `md`, `json`, default `text`), `samples` (`yes` also counts entries marked `sample`), `save` (`true` also writes the output to `ROOT/outputs/<today>-hours-report.md`, or `.json` for json, and prints `Saved outputs/<name>`).
 
 Which entries count: kind `work`, date from `from` to `to` inclusive, matching filters. The `billable` filter compares with the entry's billable value, where a missing value counts as `true`.
+- **Corrections:** an entry whose `id` appears in the `corrects` field of another entry is replaced by that correction. The correction counts on the **date of the original entry**, so a month that is already invoiced does not change. A correction of a correction works the same way: only the newest counts, still on the original date. The correcting entries themselves are not counted again on their own date. A `corrects` value that names no existing entry is ignored (the entry counts normally).
+- **Samples:** entries with `sample: true` are not counted unless `samples=yes`. Only entries that pass the other filters are counted as skipped. If any were skipped, add at the end: a blank line, then `<n> sample entries are not counted (add samples=yes to count them).` In json: `"sample_entries_skipped": <n>`.
 - Entries without `minutes` are not counted. They are listed at the end.
 - Group key: `client` (or `(no client)`), `skill` (or `(none)`), or the date.
 - A group has `minutes` (sum of all) and `billable` (sum of entries where billable is not false).
@@ -113,6 +119,7 @@ If entries without minutes exist, add: a blank line, `<n> work entries have no m
 { "from": ..., "to": ..., "by": ...,
   "groups": { "<key>": { "hours": <number>, "billable_hours": <number> }, ... },
   "total_hours": <number>, "billable_hours": <number>,
-  "entries_without_minutes": [ { "date": ..., "id": ..., "task": ... } ] }
+  "entries_without_minutes": [ { "date": ..., "id": ..., "task": ... } ],
+  "sample_entries_skipped": <number> }
 ```
 Hours in json are numbers rounded to 2 decimals.

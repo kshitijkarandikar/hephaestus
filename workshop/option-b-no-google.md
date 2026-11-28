@@ -34,7 +34,9 @@ For people who do not want to connect Google. Everything stays on the laptop.
 | Send to | accounts@bloemco.example, Daan in copy |
 | Follow up | A download link with final files and the brand guide |
 
-Good agents notice that 21 days differs from the standard 14 and say so. They ask Sam for the minutes spent, and never send anything.
+Good agents notice that 21 days differs from the standard 14 and say so. They ask Sam for the minutes once, at the end of the whole exercise (one log entry with all output files), and never send anything.
+
+After Path B, everyone builds one skill (see `hands-on.html`, "Then, both paths"). A good test file for a call-to-email skill is `inbox/call-transcript-kleur-kids.txt`: a different client and no amounts.
 
 ## The audio or video version (optional prop)
 

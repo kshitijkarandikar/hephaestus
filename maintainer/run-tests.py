@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Maintainer test runner. Run from anywhere: python3 maintainer/run-tests.py
-Runs: security rule tests, CLI conformance, work log scenario, Google offline tests.
+Runs: security rule tests, CLI conformance, work log scenario, report rules, Google offline tests.
 Uses temp folders for the work log, so the real worklog/ is never touched."""
 import json, os, re, shutil, subprocess, sys, tempfile
 
@@ -97,6 +97,73 @@ def suite_worklog():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+def suite_report():
+    """Corrections replace the entry they correct; sample entries are skipped unless samples=yes."""
+    tmp = tempfile.mkdtemp()
+    env = {"KIT_WORKLOG_DIR": tmp}
+    for cmd in [
+        "KIT_NOW='2026-11-24 10:00' ./kit log add client=\"Bloem & Co\" task=\"Summary\" minutes=2",
+        "KIT_NOW='2026-11-24 10:05' ./kit log add client=\"Bloem & Co\" task=\"Summary\" minutes=8 corrects=2026-11-24-001",
+        "KIT_NOW='2026-11-24 11:00' ./kit log add client=Acme task=\"Invoice\" minutes=30",
+        "KIT_NOW='2026-11-25 09:00' ./kit log add client=Acme task=\"Invoice\" minutes=45 corrects=2026-11-24-003",
+        "KIT_NOW='2026-11-25 09:10' ./kit log add client=Acme task=\"Invoice\" minutes=40 corrects=2026-11-25-001",
+        "KIT_NOW='2026-11-25 10:00' ./kit log add client=Sample task=\"Old\" minutes=60 sample=true",
+    ]:
+        run(cmd, env)
+    cases = [
+        ("report corrections", "./kit report from=2026-11-24 to=2026-11-25 format=json",
+         {"groups": {"Bloem & Co": {"hours": 0.13}, "Acme": {"hours": 0.67}}, "total_hours": 0.8, "sample_entries_skipped": 1}),
+        ("report correction counts on the original day", "./kit report from=2026-11-24 to=2026-11-24 format=json",
+         {"groups": {"Bloem & Co": {"hours": 0.13}, "Acme": {"hours": 0.67}}, "total_hours": 0.8}),
+        ("report correction leaves the later day alone", "./kit report from=2026-11-25 to=2026-11-25 samples=yes format=json",
+         {"groups": {"Sample": {"hours": 1.0}}, "total_hours": 1.0, "sample_entries_skipped": 0}),
+        ("report sample note respects filters", "./kit report from=2026-11-24 to=2026-11-25 client=Nobody format=json",
+         {"total_hours": 0.0, "sample_entries_skipped": 0}),
+    ]
+    for name, cmd, want in cases:
+        r = run(cmd, env)
+        report(name, check({"exit": 0, "stdout_json": want}, r), r)
+    r = run("./kit report from=2026-11-24 to=2026-11-25", env)
+    report("report sample note", check({"exit": 0, "stdout_contains": "1 sample entries are not counted"}, r), r)
+    r = run("./kit report to=2026-11", env)
+    report("report checks dates", check({"exit": 1, "stderr_contains": "Error: to must be a date"}, r), r)
+    r = run("./kit report by=foo", env)
+    report("report error prefix", check({"exit": 1, "stderr_contains": "Error: by must be client, skill or day"}, r), r)
+    print("report: %d tests" % (len(cases) + 3))
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def suite_hook_and_log():
+    """Hook edge cases and work log input checks."""
+    tmp = tempfile.mkdtemp()
+    env = {"KIT_WORKLOG_DIR": tmp}
+    cases = [
+        ("log refuses odd minutes", "KIT_NOW='2026-12-01 10:00' ./kit log add task=x minutes=1e2",
+         {"exit": 1, "stderr_contains": "Error: minutes must be a number"}),
+        ("log accepts decimals", "KIT_NOW='2026-12-02 10:00' ./kit log add task=x minutes=7.5", {"exit": 0}),
+        ("log refuses a clock that went back", "KIT_NOW='2026-12-01 23:00' ./kit log add task=y minutes=5",
+         {"exit": 1, "stderr_contains": "Check the date and time"}),
+        ("hook fails closed on bad input", "echo 'not json' | ./kit hook", {"exit": 2}),
+        ("hook checks Grep paths", "echo '{\"tool_name\":\"Grep\",\"tool_input\":{\"pattern\":\"x\",\"path\":\"secrets\"}}' | ./kit hook",
+         {"exit": 2, "stderr_contains": "secret"}),
+        ("hook allows reads out loud", "echo '{\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"context/clients.csv\"}}' | ./kit hook",
+         {"exit": 0, "stdout_contains": "\"permissionDecision\":\"allow\""}),
+        ("hook uses the AI tool folder for cd", "echo '{\"tool_name\":\"Bash\",\"cwd\":\"%s/context\",\"tool_input\":{\"command\":\"cat ../secrets/x\"}}' | ./kit hook" % KIT,
+         {"exit": 2}),
+        ("level shows", "./kit level", {"exit": 0, "stdout_contains": "Security level:"}),
+        ("hook asks before replacing a file in outputs", "echo '{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"outputs/.gitkeep\"}}' | ./kit hook",
+         {"exit": 0, "stdout_contains": ["\"permissionDecision\":\"ask\"", "old version is lost"]}),
+        ("log help lists the fields", "./kit log help", {"exit": 0, "stdout_contains": ["files=", "billable=no", "Only \"work\" entries count"]}),
+        ("log list marks not billable", "KIT_NOW='2026-12-03 09:00' ./kit log add task=own billable=no minutes=5 && KIT_NOW='2026-12-03 09:05' ./kit log list date=2026-12-03",
+         {"exit": 0, "stdout_contains": "[not billable]"}),
+    ]
+    for name, cmd, want in cases:
+        r = run(cmd, env, temp_log=False)
+        report(name, check(want, r), r)
+    print("hook and log: %d tests" % len(cases))
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 def suite_google():
     spec = json.load(open(os.path.join(KIT, "spec/google-conformance.json")))
     tmp = tempfile.mkdtemp()
@@ -116,7 +183,7 @@ def suite_google():
 
 
 if __name__ == "__main__":
-    for s in (suite_rules, suite_cli, suite_worklog, suite_google):
+    for s in (suite_rules, suite_cli, suite_worklog, suite_report, suite_hook_and_log, suite_google):
         s()
     print("TOTAL FAILURES:", fails)
     sys.exit(1 if fails else 0)

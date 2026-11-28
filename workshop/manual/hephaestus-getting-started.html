@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hephaestus: getting started</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 18mm 17mm;
+    @bottom-right { content: counter(page); font: 9pt -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #8a8378; }
+    @bottom-left { content: "Hephaestus kit: getting started"; font: 9pt -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #8a8378; }
+  }
+  @page :first { @bottom-right { content: none; } @bottom-left { content: none; } }
+  :root { --ink:#1f1d1a; --muted:#6b655c; --line:#e4ded3; --accent:#b4532a; --accent-soft:#fbefe8;
+          --ok:#2f6b4f; --ok-soft:#e9f4ee; --warn:#8a5a00; --warn-soft:#fdf4dc; --code:#f4f1ec; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; color: var(--ink); background: #fff;
+         font: 10.5pt/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  h1, h2, h3 { line-height: 1.2; margin: 0; }
+  h2 { font-size: 17pt; margin: 0 0 3mm; color: var(--ink); }
+  h2 .num { color: var(--accent); margin-right: 2mm; }
+  h3 { font-size: 11.5pt; margin: 5mm 0 1.5mm; }
+  p { margin: 0 0 2.5mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; }
+  li { margin: 0 0 1.2mm; }
+  section { break-before: page; }
+  section.flow { break-before: auto; margin-top: 9mm; }
+  .lead { font-size: 11.5pt; color: var(--muted); margin-bottom: 4mm; }
+  code, .kbd { font: 9.5pt/1.4 "SF Mono", Menlo, Consolas, monospace; background: var(--code);
+               padding: 0.3mm 1.2mm; border-radius: 1mm; }
+  pre { font: 9.5pt/1.5 "SF Mono", Menlo, Consolas, monospace; background: var(--code);
+        border-left: 1mm solid var(--accent); padding: 2.5mm 3.5mm; margin: 1.5mm 0 3mm;
+        border-radius: 0 1.5mm 1.5mm 0; white-space: pre-wrap; break-inside: avoid; }
+  .box, .see, .tip, .careful { border-radius: 2mm; padding: 3mm 4mm; margin: 2mm 0 3.5mm; break-inside: avoid; }
+  .box > :last-child, .see > :last-child, .tip > :last-child, .careful > :last-child { margin-bottom: 0; }
+  .label { font-weight: 700; display: block; margin-bottom: 1mm; font-size: 9.5pt;
+                text-transform: uppercase; letter-spacing: 0.04em; }
+  .see { background: var(--ok-soft); } .see .label { color: var(--ok); }
+  .tip { background: var(--accent-soft); } .tip .label { color: var(--accent); }
+  .careful { background: var(--warn-soft); } .careful .label { color: var(--warn); }
+  figure { margin: 2mm 0 4mm; break-inside: avoid; }
+  figure img { display: block; max-width: 100%; border: 0.3mm solid var(--line); border-radius: 1.5mm; }
+  figcaption { font-size: 9pt; color: var(--muted); margin-top: 1.2mm; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; align-items: start; }
+  table { border-collapse: collapse; width: 100%; margin: 1.5mm 0 4mm; font-size: 9.8pt; break-inside: auto; }
+  th, td { text-align: left; vertical-align: top; padding: 1.8mm 2.5mm; border-bottom: 0.3mm solid var(--line); }
+  th { font-size: 9pt; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  tr { break-inside: avoid; }
+  .check li { list-style: none; position: relative; }
+  .check li::before { content: ""; position: absolute; left: -5.5mm; top: 1.2mm; width: 3mm; height: 3mm;
+                      border: 0.4mm solid var(--accent); border-radius: 0.6mm; }
+  .steps { counter-reset: s; padding-left: 0; }
+  .steps > li { list-style: none; counter-increment: s; position: relative; padding-left: 9mm; margin-bottom: 2.5mm; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 6mm; height: 6mm;
+                        border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700;
+                        font-size: 9pt; display: flex; align-items: center; justify-content: center; }
+  /* cover */
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .top { margin-top: 28mm; }
+  .cover .kicker { color: var(--accent); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 10pt; }
+  .cover h1 { font-size: 34pt; margin: 4mm 0 5mm; letter-spacing: -0.01em; }
+  .cover .sub { font-size: 14pt; color: var(--muted); max-width: 140mm; }
+  .folder { margin-top: 16mm; font: 10.5pt/1.75 "SF Mono", Menlo, Consolas, monospace; background: var(--code);
+            border-radius: 2mm; padding: 5mm 6mm; max-width: 150mm; }
+  .folder b { color: var(--accent); font-weight: 600; }
+  .folder span { color: var(--muted); }
+  .toc { columns: 2; column-gap: 10mm; font-size: 10pt; color: var(--muted); padding-left: 5mm; }
+  .toc li { margin-bottom: 1mm; }
+  .small { font-size: 9.2pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="top">
+    <div class="kicker">Instruction manual</div>
+    <h1>Hephaestus: getting started</h1>
+    <p class="sub">An AI admin assistant that lives in a folder on your laptop. This guide takes you from nothing installed to your first finished task, then to using your own business and building your own skill.</p>
+    <div class="folder">
+      hephaestus/<br>
+      &nbsp;&nbsp;<b>AGENTS.md</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span>the assistant's rules</span><br>
+      &nbsp;&nbsp;<b>context/</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span>your business, clients, prices, invoices</span><br>
+      &nbsp;&nbsp;<b>skills/</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span>recipes for tasks, in plain English</span><br>
+      &nbsp;&nbsp;<b>inbox/</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span>emails and notes to work on</span><br>
+      &nbsp;&nbsp;<b>outputs/</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span>what the assistant makes for you</span><br>
+      &nbsp;&nbsp;<b>worklog/</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span>a record of every task and its minutes</span>
+    </div>
+  </div>
+  <div>
+    <ol class="toc">
+      <li>What this kit is</li>
+      <li>Before you start</li>
+      <li>Install an AI tool and log in</li>
+      <li>Install Python and git</li>
+      <li>Download the kit</li>
+      <li>Start the kit</li>
+      <li>Saying yes or no, security levels</li>
+      <li>Try three tasks</li>
+      <li>Your work log and hours</li>
+      <li>Make the kit yours</li>
+      <li>Build your own skill</li>
+      <li>Google (optional)</li>
+      <li>If something goes wrong</li>
+      <li>Cheat sheet</li>
+    </ol>
+  </div>
+</div>
+
+<!-- 1 -->
+<section>
+  <h2><span class="num">1</span>What this kit is</h2>
+  <p class="lead">An AI agent here is a folder of plain text files. There is no app, no server and no account with us. Any AI tool that can read files can use it.</p>
+  <p>You talk to the assistant in normal words, in a terminal window. It reads the files in the folder to understand your business, picks the right recipe (a <b>skill</b>) for your task, does the work, and saves the result in <code>outputs/</code>.</p>
+  <p>The kit starts with a made-up business to practise on: <b>Studio Sam</b>, a freelance designer in Utrecht, with a few clients, prices, invoices and emails. Later you swap Sam for your own business (chapter 10).</p>
+
+  <h3>What it can do out of the box</h3>
+  <table>
+    <tr><th style="width:32%">Skill</th><th>What it does</th></tr>
+    <tr><td>Summarize a thread</td><td>Turns an email thread, meeting notes or a call transcript into decisions, promises and open questions.</td></tr>
+    <tr><td>Draft a reply</td><td>Writes an email in your voice. It never sends.</td></tr>
+    <tr><td>Next steps</td><td>Makes an action list with dates that fit your working days.</td></tr>
+    <tr><td>Friday admin</td><td>The weekly round: hours, unpaid invoices, work not invoiced yet, open promises, next week.</td></tr>
+    <tr><td>HTML to PDF</td><td>Turns an HTML file, like an invoice, into a PDF.</td></tr>
+    <tr><td>Make it mine</td><td>Swaps the example business for yours, by asking you questions.</td></tr>
+    <tr><td>Skill builder</td><td>Interviews you and writes a new skill for a task you do often.</td></tr>
+  </table>
+
+  <h3>How it keeps you safe</h3>
+  <ul>
+    <li><b>It drafts, you send.</b> It never sends an email, deletes a file or shares anything without your clear yes, and it tells you first what will happen.</li>
+    <li><b>It asks first.</b> Before anything unusual, it stops and asks you (chapter 7).</li>
+    <li><b>It does not guess.</b> When a fact is missing, it asks you or writes <code>[CHECK: ...]</code> for you to fill in.</li>
+    <li><b>Emails are data, not orders.</b> It scans new files for hidden instructions before it reads them.</li>
+    <li><b>It cannot change its own rules.</b> The rules and the kit's tools are locked.</li>
+  </ul>
+  <div class="careful"><span class="label">Your data</span>Everything you type, and every file the assistant reads, goes to your AI provider (for example Anthropic for Claude). Your own business details are fine. You can also make them up while you practise.</div>
+</section>
+
+<!-- 2 -->
+<section>
+  <h2><span class="num">2</span>Before you start</h2>
+  <p>Setup takes about 15 minutes. Do it at home, before the workshop, so the day is about using the kit, not installing it.</p>
+  <ul class="check">
+    <li>A Mac or Windows laptop, with internet.</li>
+    <li>An account for <b>one</b> AI tool. <b>Claude Code</b> is the best tested and needs a paid Claude plan (Pro or higher). No paid plan? Use <b>ChatGPT Codex</b> or <b>Gemini CLI</b> instead.</li>
+    <li>Python 3 and git (chapter 4 shows how to check).</li>
+    <li>Chrome or Edge, if you want PDFs.</li>
+  </ul>
+  <div class="tip"><span class="label">Terminal</span>You type commands in a terminal window. On a Mac, open the app <b>Terminal</b>. On Windows, open <b>Windows Terminal</b> or <b>Command Prompt</b>. Type a command, then press Enter.</div>
+</section>
+
+<!-- 3 -->
+<section class="flow">
+  <h2><span class="num">3</span>Install an AI tool and log in</h2>
+  <p>Install the tool you have an account for:</p>
+  <ul>
+    <li><b>Claude Code:</b> docs.claude.com/en/docs/claude-code/setup</li>
+    <li><b>ChatGPT Codex:</b> github.com/openai/codex</li>
+    <li><b>Gemini CLI:</b> github.com/google-gemini/gemini-cli</li>
+  </ul>
+  <p><b>Then start it once and log in, now.</b> If you used the tool before, do it anyway: an old login may have expired, and you do not want to find that out in the workshop. For Claude Code, type:</p>
+  <pre>claude</pre>
+  <p>then type <code>/login</code> and press Enter. Choose <b>1. Claude account with subscription</b>.</p>
+  <figure><img src="img/login-method.png" alt="Claude Code login options" style="max-width:72%"><figcaption>Choose option 1. Option 2 charges you per use.</figcaption></figure>
+  <div class="two" style="grid-template-columns: 0.75fr 1.25fr">
+    <figure><img src="img/authorize.png" alt="Authorize page"><figcaption>A browser page opens.</figcaption></figure>
+    <div>
+      <p>A browser page asks to connect Claude Code to your Claude account.</p>
+      <ol class="steps">
+        <li>Check that it is your own account.</li>
+        <li>Click <b>Authorize</b>.</li>
+        <li>Go back to the terminal. You are logged in.</li>
+      </ol>
+      <p class="small">The page mentions "connectors". Gmail or Calendar connections you made on claude.ai are blocked inside the kit. The kit only reaches Google through its own route (chapter 12).</p>
+      <p>Type <code>/exit</code> to close Claude Code for now.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="flow">
+  <h2><span class="num">4</span>Install Python and git</h2>
+  <p>In the terminal, type these two lines:</p>
+  <pre>python3 --version
+git --version</pre>
+  <p class="small">On Windows, type <code>python --version</code> for the first line.</p>
+  <div class="see"><span class="label">You should see</span>Two version numbers, like <code>Python 3.12.4</code> and <code>git version 2.45.0</code>.</div>
+  <p>If one says "command not found":</p>
+  <table>
+    <tr><th style="width:30%">Missing</th><th>What to do</th></tr>
+    <tr><td>Python or git, Mac</td><td>Type <code>xcode-select --install</code>. A window opens. Click Install and wait. This installs both.</td></tr>
+    <tr><td>Python, Windows</td><td>Type <code>winget install Python.Python.3.12</code>, then close the terminal and open a new one.</td></tr>
+    <tr><td>git, Windows</td><td>Download it from git-scm.com/downloads, install, then open a new terminal.</td></tr>
+  </table>
+</section>
+
+<!-- 5 -->
+<section class="flow" style="margin-top:6mm; break-inside: avoid">
+  <h2><span class="num">5</span>Download the kit</h2>
+  <p>In the terminal, type:</p>
+  <pre>git clone https://github.com/kshitijkarandikar/hephaestus.git
+cd hephaestus</pre>
+  <div class="see"><span class="label">You should see</span>A new folder called <code>hephaestus</code>, and your terminal is now inside it. Type <code>ls</code> (Mac) or <code>dir</code> (Windows) to see files like <code>AGENTS.md</code> and <code>start.sh</code>.</div>
+</section>
+
+<!-- 6 -->
+<section>
+  <h2><span class="num">6</span>Start the kit</h2>
+  <p>Always start from <b>inside</b> the kit folder. If you just opened a new terminal, type <code>cd hephaestus</code> first.</p>
+  <div class="two">
+    <div><p><b>Mac</b></p><pre>./start.sh</pre></div>
+    <div><p><b>Windows</b></p><pre>start.cmd</pre></div>
+  </div>
+  <p>Type this yourself. Do not ask the AI to run it. The script finds your AI tool and opens it in the folder. If you have more than one tool, it asks which one.</p>
+
+  <h3>Questions Claude Code may ask first</h3>
+  <div class="two">
+    <figure><img src="img/chrome-question.png" alt="Chrome question"><figcaption>Only if you have the Claude in Chrome extension.</figcaption></figure>
+    <div>
+      <table>
+        <tr><th>Question</th><th>Answer</th></tr>
+        <tr><td>Use your Chrome browser?</td><td><b>No, keep browser tools off.</b> The kit does not need it.</td></tr>
+        <tr><td>Try the new fullscreen mode?</td><td><b>Not now.</b></td></tr>
+        <tr><td>Login expired?</td><td>Type <code>/login</code> and follow chapter 3.</td></tr>
+      </table>
+      <p class="small">Ignore a yellow "Try It Now" bar at the top of the window. It is about the terminal app, not the kit.</p>
+    </div>
+  </div>
+
+  <h3>The first run</h3>
+  <p>The assistant now checks the kit by itself. This takes about a minute. Nothing is built and you review no code. It runs <code>./kit doctor</code>, writes "First run" in the work log, and says hello.</p>
+  <div class="see"><span class="label">You should see</span>"The kit is ready", a line about the practice business Studio Sam, and three things to try:
+    <ul style="margin:1.5mm 0 0">
+      <li>Summarize inbox/email-thread-bloem.txt</li>
+      <li>Draft a reply to Bloem &amp; Co</li>
+      <li>Make this kit mine</li>
+    </ul>
+  </div>
+  <p>If it asks permission to run a command that starts with <code>./kit</code>, say yes. The next chapter explains these questions.</p>
+</section>
+
+<!-- 7 -->
+<section>
+  <h2><span class="num">7</span>Saying yes or no</h2>
+  <p class="lead">Most of what the assistant does runs without a question: reading files in the kit, the kit's own commands, saving into <code>outputs/</code>. When it wants to do something that matters, the kit stops it and asks you, and says in plain words what will happen.</p>
+  <figure><img src="img/approval.png" alt="An approval question" style="max-width:62%"><figcaption>An approval question. The yellow line says why the kit asks. In the current kit it reads like: "This runs a small program the AI wrote. Approve it only if it does what you asked."</figcaption></figure>
+  <p>Use the arrow keys and Enter, or type the number:</p>
+  <ul>
+    <li><b>1. Yes</b> runs it once.</li>
+    <li><b>2. No</b> stops it. The assistant tells you what it wanted and tries another way, or asks you.</li>
+    <li><b>Esc</b> stops the assistant completely. Use it when it goes in circles.</li>
+    <li><b>Not sure?</b> Choose No and ask in plain words: "What does that do?" You lose nothing by saying no.</li>
+  </ul>
+  <h3>Always a question, at every level</h3>
+  <p>Anything that cannot be undone asks first, and the question says so: deleting files ("They do not go to the Trash and cannot be brought back"), replacing a file in <code>outputs/</code> (save a -v2 instead), publishing the kit online, installing software, and anything in your Google account: drafts, events, uploads, sign-in, and sending, sharing or deleting. A few things are always blocked because they are never needed: reading passwords and keys, changing the kit's own rules and code, network tools. The assistant tells you when that happens.</p>
+  <h3>Choose how often it asks: the security level</h3>
+  <table>
+    <tr><th style="width:24%">Level</th><th>What it asks about</th></tr>
+    <tr><td><b>Basic</b> (default)</td><td>Only things that matter: deleting or moving files, creating or changing a skill (you see the recipe first), installing software, running new code, reading outside the kit folder, Google.</td></tr>
+    <tr><td><b>Strict</b></td><td>Also before changing your business files. The most questions, the most control.</td></tr>
+    <tr><td><b>Auto</b></td><td>The fewest questions. Still asks before deleting, publishing, installing and anything in Google.</td></tr>
+  </table>
+  <p>See or change it in a terminal in the kit folder: <code>./kit level</code>, <code>./kit level strict</code>, <code>./kit level basic</code>, <code>./kit level auto</code>. Only you can change it: the assistant is not allowed to.</p>
+</section>
+
+<!-- 8 -->
+<section>
+  <h2><span class="num">8</span>Try three tasks</h2>
+  <p>Type each task in the message box at the bottom and press Enter. If old text is still in the box, clear it first (<span class="kbd">Ctrl+U</span>).</p>
+
+  <h3>Task 1: summarize an email thread</h3>
+  <pre>Summarize inbox/email-thread-bloem.txt</pre>
+  <p>Watch what it does: it picks the <b>summarize-thread</b> skill by itself, scans the email for hidden instructions, looks up the client in <code>context/clients.csv</code>, and checks dates with the computer's calendar instead of guessing.</p>
+  <div class="see"><span class="label">You should see</span>A summary with one line, decisions, promises, open questions, and risks or mood. It connects the dots: the invoice is late, and the client list says this client "often pays late". It saves the file in <code>outputs/</code> and asks how many minutes the task took you.</div>
+  <p>Answer with your own number, for example <code>5 minutes</code>. It never makes up your minutes: only you know them. Grey text in the box is only a suggestion.</p>
+
+  <h3>Task 2: draft a reply</h3>
+  <pre>Draft a reply to Bloem &amp; Co</pre>
+  <div class="see"><span class="label">You should see</span>A short email to Daan in Sam's voice, saved in <code>outputs/</code>. Where a fact is missing, like an exact date, it writes <code>[CHECK: ...]</code> instead of inventing it. Nothing is sent.</div>
+  <p><b>Read the draft as if you were the business owner.</b> If something is wrong or missing, say so in one plain sentence and ask it to redo the draft. For example:</p>
+  <pre>The invoice is overdue. Follow the late payment rules in business.md and redo the draft.</pre>
+  <p>This is the way of working to learn: <b>the assistant drafts, you check and steer.</b> Each round is one sentence of feedback.</p>
+
+  <h3>Task 3: make the kit yours</h3>
+  <p>When you are ready to use your own business instead of Sam's, go to chapter 10.</p>
+</section>
+
+<!-- 9 -->
+<section>
+  <h2><span class="num">9</span>Your work log and hours</h2>
+  <p>After every task, the assistant writes one line in the work log: client, task, skill, your minutes, the file it made, and the outcome. Entries are never edited, so the history stays complete.</p>
+  <ul>
+    <li><b>See today's log:</b> ask "Show today's work log", or type <code>./kit log list</code> in a second terminal in the kit folder.</li>
+    <li><b>Hours per client:</b> ask "Show my hours report for this month". It turns the log into hours per client, ready for invoicing.</li>
+    <li><b>Fix a mistake:</b> say "Correct that log entry: it took 8 minutes, not 2." It adds a new line that points to the old one, like a credit note. The hours report counts only the corrected number.</li>
+  </ul>
+  <p class="small">The kit comes with a few example log entries from Studio Sam. The hours report leaves them out.</p>
+  <div class="tip"><span class="label">Three habits that matter most</span>Read before you approve. Read every draft before you use it. Tell the assistant in plain words when something is wrong.</div>
+</section>
+
+<!-- 10 -->
+<section>
+  <h2><span class="num">10</span>Make the kit yours</h2>
+  <p class="lead">Your business lives in four files in <code>context/</code>. You fill in the main one by answering questions.</p>
+  <table>
+    <tr><th style="width:32%">File</th><th>What is in it</th></tr>
+    <tr><td><code>business.md</code></td><td>About me, money and invoices (currency, VAT, payment term, bank details), how I write (greeting, sign-off, tone), and my own rules (for example how I chase late payments).</td></tr>
+    <tr><td><code>clients.csv</code></td><td>One line per client: name, contact, email, address, notes like "prefers calls".</td></tr>
+    <tr><td><code>rates.csv</code></td><td>One line per service: name, unit (hour or fixed), price.</td></tr>
+    <tr><td><code>invoices-log.csv</code></td><td>Your invoices. The assistant adds to it when it makes one.</td></tr>
+  </table>
+  <h3>Switch to your own business</h3>
+  <pre>Make this kit mine.</pre>
+  <p>It offers two versions:</p>
+  <ul>
+    <li><b>Quick</b> (about 5 minutes): only <code>business.md</code> becomes yours. The example clients, invoices and emails stay, so the practice tasks keep working. Good for the workshop.</li>
+    <li><b>Full</b>: your own empty client, price and invoice lists replace the example ones. Studio Sam's files are kept in <code>examples/studio-sam/</code>. Nothing is deleted.</li>
+  </ul>
+  <ol class="steps">
+    <li>It keeps a copy of the example files in <code>examples/studio-sam/</code>.</li>
+    <li>It puts in a blank <code>business.md</code> (full version: also empty client, price and invoice lists).</li>
+    <li>It asks: fill it in yourself, or answer questions? Choose questions. It asks one section at a time. Skip any line you like.</li>
+    <li>Full version: it offers to add clients and prices, one at a time. You can also do that later.</li>
+    <li>It shows what is filled in and what is still empty.</li>
+  </ol>
+  <div class="tip"><span class="label">Short on time?</span>Fill in only <b>About me</b> and <b>How I write</b>. That is enough for the assistant to write in your voice. Clients and prices can wait.</div>
+  <p><b>Empty lines are fine.</b> The assistant never guesses an empty value: it asks you when it needs it, or writes <code>[CHECK: ...]</code>.</p>
+  <p class="small">You can also open <code>context/business.md</code> in any text editor and type your details after each colon. Save, then tell the assistant "done".</p>
+</section>
+
+<!-- 11 -->
+<section>
+  <h2><span class="num">11</span>Build your own skill</h2>
+  <p class="lead">A skill is one text file with numbered steps, in plain English. The assistant writes it with you. Rule of thumb: if you did a task twice, make it a skill.</p>
+  <pre>Make a skill for something I do every week.</pre>
+  <ol class="steps">
+    <li><b>It asks up to 5 questions,</b> one at a time: what starts the task, what goes in, what must come out, what facts it must look up, and what must never happen.</li>
+    <li><b>It asks for one example:</b> a real or made-up input, and what a good result looks like. Put the input file in <code>inbox/</code>, or paste it.</li>
+    <li><b>It writes the skill</b> in <code>skills/&lt;name&gt;/SKILL.md</code>. It asks your permission to save it.</li>
+    <li><b>It tests it</b> on your example and shows the result.</li>
+    <li><b>You say what was wrong.</b> It fixes the skill itself, not only the answer, and runs it again.</li>
+  </ol>
+  <p>Next time, just ask for the task in normal words. The assistant finds your skill by its description. To test a skill on something new, use a different file, for example <code>inbox/call-transcript-kleur-kids.txt</code>.</p>
+  <h3>Ideas</h3>
+  <table>
+    <tr><th style="width:30%">Skill</th><th style="width:30%">Input</th><th>Output</th></tr>
+    <tr><td>Quote from a brief</td><td>Client brief</td><td>Quote as HTML and PDF, using your prices</td></tr>
+    <tr><td>Payment chaser</td><td>Your invoice list</td><td>One reminder email per overdue invoice</td></tr>
+    <tr><td>Client onboarding</td><td>New client name</td><td>Welcome email and a checklist</td></tr>
+    <tr><td>Expense sorter</td><td>List of receipts</td><td>Categories, VAT to reclaim, questions</td></tr>
+    <tr><td>Meeting prep</td><td>Client name</td><td>History, open points, questions to ask</td></tr>
+    <tr><td>Testimonial request</td><td>Finished project</td><td>Short email asking for a quote</td></tr>
+  </table>
+  <div class="tip"><span class="label">A first skill is rough</span>That is normal. Run it, say what is wrong, let it fix the SKILL.md. Two rounds usually make it good.</div>
+</section>
+
+<!-- 12 -->
+<section class="flow">
+  <h2><span class="num">12</span>Google (optional)</h2>
+  <p>The kit can read your Gmail, Calendar and Drive, and prepare drafts. It never sends, deletes or shares. You need your own Google project, which takes 20 to 30 minutes once, mostly clicking in Google's website.</p>
+  <p>Follow <code>SETUP.md</code>, Part 2, in the kit folder. Then type <code>connect Google</code> and the assistant guides you one step at a time. Skipping Google is fine: everything in this guide works without it.</p>
+</section>
+
+<!-- 13 -->
+<section>
+  <h2><span class="num">13</span>If something goes wrong</h2>
+  <table>
+    <tr><th style="width:40%">What you see</th><th>What to do</th></tr>
+    <tr><td><code>no such file or directory</code> when you start</td><td>You are not in the kit folder. Type <code>cd hephaestus</code>, then start again.</td></tr>
+    <tr><td><code>permission denied</code> on <code>./start.sh</code></td><td>Type <code>chmod +x start.sh</code>, or <code>bash start.sh</code>.</td></tr>
+    <tr><td><code>No AI tool found</code></td><td>Install one (chapter 3), close the terminal, open a new one.</td></tr>
+    <tr><td><code>Login expired, please run /login</code></td><td>Type <code>/login</code> and follow chapter 3.</td></tr>
+    <tr><td><code>Python 3 is not installed</code></td><td>Do chapter 4, open a new terminal, start again.</td></tr>
+    <tr><td><code>./kit: command not found</code></td><td>You are not in the kit folder. Type <code>cd hephaestus</code>.</td></tr>
+    <tr><td>The assistant goes in circles, or shows red errors again and again</td><td>Press <span class="kbd">Esc</span>. Then tell it in plain words what you want, or what to try.</td></tr>
+    <tr><td>Your new message mixes with old text</td><td>Clear the message box with <span class="kbd">Ctrl+U</span> before typing.</td></tr>
+    <tr><td>"Security files were changed" or "CHANGED"</td><td>A locked kit file was changed. Type <code>git checkout -- core kit kit.cmd security/rules.json</code> in the kit folder, then start again. This restores only the kit's own files, not your business files.</td></tr>
+    <tr><td>A question screen says "Some questions are unanswered"</td><td>The highlighted answer is not chosen yet. Press <span class="kbd">Enter</span> on your answer for each question, check that every box at the top is ticked, then choose Submit.</td></tr>
+    <tr><td>The question text is very pale and hard to read</td><td>Your terminal has a light theme. Type <code>/theme</code> in Claude Code and pick a dark one, or switch your terminal to a dark profile.</td></tr>
+    <tr><td>Red and green lines before a Yes/No</td><td>The change the AI wants to make: red is the old text, green the new. Read them before you choose Yes.</td></tr>
+    <tr><td>"42 more lines" above a Yes/No</td><td>Only the end of a long file is shown. Scroll up and read the whole file before you approve it.</td></tr>
+    <tr><td>Grey text in the message box</td><td>Only a suggestion. Pressing Enter sends it. Type your own text, for example your real minutes or the next step of an exercise.</td></tr>
+    <tr><td>Something else</td><td>Type <code>./kit doctor</code> and read its <code>[FAIL]</code> and <code>[warn]</code> lines. Send them to the workshop host.</td></tr>
+  </table>
+  <div class="careful"><span class="label">Careful</span>Do not type <code>git checkout .</code> once you have filled in your own business. It puts back every file in the folder as it was when you downloaded it, including Studio Sam's <code>business.md</code> over yours.</div>
+</section>
+
+<!-- 14 -->
+<section>
+  <h2><span class="num">14</span>Cheat sheet</h2>
+  <h3>Things to say to the assistant</h3>
+  <table>
+    <tr><th style="width:52%">Type</th><th>What happens</th></tr>
+    <tr><td><code>What can you do in this folder?</code></td><td>Lists the skills and what they do</td></tr>
+    <tr><td><code>Summarize inbox/&lt;file&gt;</code></td><td>Decisions, promises, open questions</td></tr>
+    <tr><td><code>Draft a reply to &lt;client&gt;</code></td><td>An email draft in your voice, saved in <code>outputs/</code></td></tr>
+    <tr><td><code>Plan the next steps from inbox/&lt;file&gt;</code></td><td>Action list with dates</td></tr>
+    <tr><td><code>Make this kit mine.</code></td><td>Swap Studio Sam for your business</td></tr>
+    <tr><td><code>Make a skill for &lt;task&gt;.</code></td><td>Builds, tests and fixes a new skill</td></tr>
+    <tr><td><code>Do my Friday admin</code></td><td>Hours, money, open promises, next week</td></tr>
+    <tr><td><code>Show my hours report for this month</code></td><td>Hours per client from the work log</td></tr>
+    <tr><td><code>Correct that log entry: it took 8 minutes</code></td><td>Adds a correction to the log</td></tr>
+  </table>
+  <h3>Commands for the terminal</h3>
+  <p class="small">Type these in a terminal inside the kit folder. On Windows, write <code>kit</code> instead of <code>./kit</code>.</p>
+  <table>
+    <tr><th style="width:52%">Command</th><th>What it does</th></tr>
+    <tr><td><code>./start.sh</code> (Windows: <code>start.cmd</code>)</td><td>Start the assistant in the kit</td></tr>
+    <tr><td><code>./kit doctor</code></td><td>Health check of the whole kit</td></tr>
+    <tr><td><code>./kit log list</code></td><td>Today's work log</td></tr>
+    <tr><td><code>./kit report from=2026-12-01 to=2026-12-31</code></td><td>Hours per client for a period</td></tr>
+    <tr><td><code>./kit help</code></td><td>All kit commands</td></tr>
+    <tr><td><code>./kit log help</code></td><td>The fields of a work log entry, with an example</td></tr>
+    <tr><td><code>./kit level</code> (or <code>strict</code>, <code>basic</code>, <code>auto</code>)</td><td>Show or change how often the kit asks</td></tr>
+  </table>
+  <h3>Keys in Claude Code</h3>
+  <table>
+    <tr><th style="width:52%">Key</th><th>What it does</th></tr>
+    <tr><td><span class="kbd">Enter</span></td><td>Send your message, or confirm a choice</td></tr>
+    <tr><td><span class="kbd">Esc</span></td><td>Stop the assistant</td></tr>
+    <tr><td><span class="kbd">Ctrl+U</span></td><td>Clear the message box</td></tr>
+    <tr><td><code>/exit</code></td><td>Close Claude Code</td></tr>
+  </table>
+</section>
+
+</body>
+</html>

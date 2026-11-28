@@ -80,8 +80,12 @@ def write_private(path, text):
         os.chmod(os.path.dirname(path), 0o700)
     except OSError:
         pass
-    tmp = path + ".tmp"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    import tempfile
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".tmp-")  # own name: two runs never clash
+    try:
+        os.chmod(tmp, 0o600)
+    except OSError:
+        pass
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(text)
     os.replace(tmp, path)
@@ -143,7 +147,10 @@ def http_raw(method, url, data=None, headers=None):
             return r.status, r.read(MAX_FETCH + 1 if method == "GET" else None)
     except urllib.error.HTTPError as e:
         return e.code, e.read(65536)
-    except (urllib.error.URLError, OSError):
+    except (urllib.error.URLError, OSError) as e:
+        if "CERTIFICATE_VERIFY_FAILED" in str(e):
+            raise Fail("Python cannot check Google's security certificate. Mac with Python from python.org: "
+                       "open the Python folder in Applications and run 'Install Certificates.command', then try again.")
         raise Fail("Could not reach Google. Check the internet connection.")
 
 
@@ -359,7 +366,10 @@ def message_body(payload):
 def scan_line(path):
     rules, _loaded, _w = K.load_rules()
     with open(path, encoding="utf-8") as f:
-        findings = K.scan_text(rules, f.read())
+        text = f.read()
+    if text.startswith("UNTRUSTED CONTENT FROM"):
+        text = text.split("\n", 1)[1] if "\n" in text else ""  # our own warning line, not mail content
+    findings = K.scan_text(rules, text)
     if not findings:
         return "Scan: clean"
     types = sorted({x["type"] for x in findings})
@@ -388,12 +398,12 @@ def safe(s):
 # ---------------------------------------------------------------- commands
 
 def gmail_search(a):
-    need_signin()
     query = a.get("q")
     if not query:
         raise Fail("q is required")
     mx = get_int(a, "max", 10, 1, 25)
     out = [header("Gmail")]
+    need_signin()
     r = api("GET", "https://gmail.googleapis.com/gmail/v1/users/me/threads?" + q({"q": query, "maxResults": mx}))
     threads = r.get("threads") or []
     if not threads:
@@ -416,10 +426,10 @@ def gmail_search(a):
 
 
 def gmail_thread(a):
-    need_signin()
     tid = a.get("id")
     if not tid:
         raise Fail("id is required")
+    need_signin()
     d = api("GET", "https://gmail.googleapis.com/gmail/v1/users/me/threads/%s?format=full" % urllib.parse.quote(tid, safe=""))
     lines = [header("Gmail")]
     msgs = d.get("messages") or []
@@ -439,7 +449,6 @@ def gmail_thread(a):
 
 
 def gmail_draft(a):
-    need_draft()
     for n in ("to", "subject", "body_file"):
         if not a.get(n):
             raise Fail("%s is required" % n)
@@ -461,15 +470,16 @@ def gmail_draft(a):
     payload = {"message": {"raw": base64.urlsafe_b64encode(msg.encode("utf-8")).decode("ascii")}}
     if a.get("thread"):
         payload["message"]["threadId"] = a["thread"]
+    need_draft()
     r = api("POST", "https://gmail.googleapis.com/gmail/v1/users/me/drafts", body=payload)
     print("Draft created: %s. Open Gmail drafts to review and send it yourself." % r.get("id", "?"))
     return "1 draft"
 
 
 def calendar_list(a):
-    need_signin()
     _f, _t, start, end = day_range(a)
     cal = urllib.parse.quote(a.get("calendar") or "primary", safe="")
+    need_signin()
     r = api("GET", "https://www.googleapis.com/calendar/v3/calendars/%s/events?%s" % (
         cal, q({"timeMin": rfc3339(start), "timeMax": rfc3339(end), "singleEvents": "true", "orderBy": "startTime"})))
     out = [header("Calendar")]
@@ -492,7 +502,6 @@ def calendar_list(a):
 
 
 def calendar_freebusy(a):
-    need_signin()
     f, t, start, end = day_range(a)
     hours = a.get("hours") or "09:00-17:00"
     m = re.match(r"^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$", hours)
@@ -506,6 +515,7 @@ def calendar_freebusy(a):
         if dname not in WEEKDAYS:
             raise Fail("days must be from: " + ", ".join(WEEKDAYS))
     mn = get_int(a, "min", 60, 1, 24 * 60)
+    need_signin()
     r = api("POST", "https://www.googleapis.com/calendar/v3/freeBusy",
             body={"timeMin": rfc3339(start), "timeMax": rfc3339(end), "items": [{"id": "primary"}]})
     busy = []
@@ -542,7 +552,6 @@ def calendar_freebusy(a):
 
 
 def calendar_create(a):
-    need_draft()
     for n in ("title", "start", "end"):
         if not a.get(n):
             raise Fail("%s is required" % n)
@@ -558,18 +567,19 @@ def calendar_create(a):
         body["description"] = a["description"]
     body["start"] = {"dateTime": rfc3339(s)}
     body["end"] = {"dateTime": rfc3339(e)}
+    need_draft()
     r = api("POST", "https://www.googleapis.com/calendar/v3/calendars/primary/events?sendUpdates=none", body=body)
     print("Event created: %s" % r.get("htmlLink", r.get("id", "?")))
     return "1 event"
 
 
 def drive_search(a):
-    need_signin()
     text = a.get("q")
     if not text:
         raise Fail("q is required")
     mx = get_int(a, "max", 10, 1, 25)
     esc = text.replace("\\", "\\\\").replace("'", "\\'")
+    need_signin()
     r = api("GET", "https://www.googleapis.com/drive/v3/files?" + q({
         "q": "name contains '%s' and trashed=false" % esc, "pageSize": mx,
         "fields": "files(id,name,mimeType,modifiedTime)"}))
@@ -588,11 +598,11 @@ def drive_search(a):
 
 
 def drive_get(a):
-    need_signin()
     fid = a.get("id")
     if not fid:
         raise Fail("id is required")
     base = "https://www.googleapis.com/drive/v3/files/" + urllib.parse.quote(fid, safe="")
+    need_signin()
     meta = api("GET", base + "?fields=id,name,mimeType")
     name, mime = meta.get("name", fid), meta.get("mimeType", "")
     if mime in ("application/vnd.google-apps.document", "application/vnd.google-apps.presentation"):
@@ -660,7 +670,7 @@ def auth(a):
     if lvl not in ("read", "draft"):
         raise Fail("level must be read or draft")
     if fixtures_dir():
-        raise Fail("auth does not run in test mode")
+        raise Fail("Not available in test mode.")
     cid, csec = load_client()
     state = _secrets.token_urlsafe(24)
     verifier = base64.urlsafe_b64encode(os.urandom(64)).decode().rstrip("=")[:96]

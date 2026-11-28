@@ -4,7 +4,7 @@ Read the steps one by one and do each one. Each step says what you should see. I
 
 **Part 1** gets the kit running. It takes about 10 minutes. **Part 2** connects Google (Gmail, Calendar, Drive). It is optional. You make your own Google project, which takes about 20 to 30 minutes once, mostly clicking in Google's website. Do Part 1 and, if you want Google, Part 2 before the workshop. At the workshop, only the sign-in and the tests are left (about 10 minutes). Skipping Google is fine: the workshop has a path that needs none.
 
-Use **fake client data** while you practise. Everything you type goes to your AI provider.
+Everything you type goes to your AI provider. Your own business details are fine. You can also make them up while you practise.
 
 ---
 
@@ -14,11 +14,13 @@ Use **fake client data** while you practise. Everything you type goes to your AI
 
 You need one of these. Pick the one you already have an account for:
 
-- **Claude Code** (best tested): https://docs.claude.com/en/docs/claude-code/setup
+- **Claude Code** (best tested): https://docs.claude.com/en/docs/claude-code/setup. You need a paid Claude plan (Pro or higher). No paid plan? Use Codex or Gemini.
 - **ChatGPT Codex**: https://github.com/openai/codex
 - **Gemini CLI**: https://github.com/google-gemini/gemini-cli
 
-You should see: the install page finishes without errors. Check it later in step 5.
+You should see: the install page finishes without errors.
+
+**Start the tool once now and log in**, so it works on the day. For Claude Code: type `claude` in a terminal, then `/login`, and choose **Claude account with subscription** (the other option charges per use). A browser page asks you to authorize: check it is your own account and click Authorize. If you used Claude Code before, do this anyway: an old login may have expired.
 
 ### Step 2. Install Python 3 and git
 
@@ -64,7 +66,14 @@ start.cmd
 
 Do this yourself in the terminal. Do not ask the AI to run it.
 
+Always start it from inside the kit folder (`cd hephaestus` first). In your home folder, `./start.sh` gives "no such file or directory".
+
 You should see: `Starting Claude Code in this folder.` (or Codex, or Gemini). Then the AI tool opens and starts working on its own. If it says "No AI tool found", go back to step 1.
+
+Claude Code may ask a few questions first:
+- **Use your Chrome browser?** Choose **No**. The kit does not need it.
+- **Try the new fullscreen mode?** Choose **Not now**.
+- **Login expired?** Type `/login` and follow step 1 again.
 
 On a Mac you may see `permission denied`. Type `chmod +x start.sh` and try again.
 
@@ -72,7 +81,7 @@ On a Mac you may see `permission denied`. Type `chmod +x start.sh` and try again
 
 The AI runs a health check. This takes about a minute. The kit is already built and tested, so the AI builds nothing and you review nothing.
 
-It may ask permission to run commands. Say yes to the ones that start with `./kit`. They only touch this folder.
+Most things run without a question. When the kit does ask, the question says in plain words what will happen, for example "This deletes files. They cannot be brought back." Read it, then choose Yes or No. Commands that start with `./kit` only touch this folder. The kit starts at security level **Basic**. You can change it later with `./kit level` (see `README.md`).
 
 You should see: `All good.` and a short hello with three things to try.
 
@@ -84,10 +93,10 @@ Type these one at a time:
 What can you do in this folder?
 ```
 
-You should see a list of skills: summarize, draft a reply, next steps, PDF, skill builder.
+You should see a list of skills: summarize, draft a reply, next steps, Friday admin, find emails, PDF, make it mine, skill builder.
 
 ```
-Summarize inbox/meeting-notes-noord-studio.txt
+Summarize inbox/email-thread-bloem.txt
 ```
 
 You should see: a summary with decisions, promises and open questions. It saves a file in `outputs/` and asks how many minutes it took you. Answer with a number, or say you do not know.
@@ -111,7 +120,7 @@ You should see: a line for the task you just did. Also try `./kit doctor`. You s
 This lets the AI read your Gmail, Calendar and Drive, and prepare drafts. It never sends, deletes or shares anything.
 
 1. **Make your Google project and download the client file.** Follow `integrations/google-kit.md`, Part B, steps 1 to 4. The AI can read the steps out one at a time. Use a test Google account if you can. At the end you have a `.json` file in your Downloads folder. Part 1 must be done first: `./kit doctor` says `All good.`
-2. In the AI, type: **connect Google**. (Codex: it will ask you to approve each Google command, because Google needs the internet. Click Approve each time.) and tell it where the file is. The AI runs one command that saves the file safely. You never move files or make folders.
+2. In the AI, type **connect Google** and tell it where the file is. (Codex: it will ask you to approve each Google command, because Google needs the internet. Click Approve each time.) The AI runs one command that saves the file safely. You never move files or make folders.
 3. The AI runs the sign-in. A browser tab opens. Choose your Google account and click **Allow**. If Google says "hasn't verified this app", click **Advanced**, then **Go to ... (unsafe)**. That warning is normal for a test app.
 4. The AI tests it by reading your next 7 days of calendar and 3 recent emails.
 
@@ -121,10 +130,9 @@ The AI checks in this order: sign-in succeeds, then `./kit google status` says `
 
 ## Part 3: Make it yours
 
-1. Open `context/business.md` and replace the example business with yours.
-2. Replace `context/clients.csv` and `context/rates.csv`.
-3. Delete the sample entries in `worklog/` (all the `.json` files in that folder).
-4. Ask the AI: `Make a skill for something I do every week.` It will interview you and write the skill.
+1. Ask the AI: `Make this kit mine.` It moves the example business aside (nothing is deleted) and asks you about your business, one section at a time. You can also fill in `context/business.md` yourself. Skip any line that does not apply. What you type goes to your AI provider: real details are fine, and so are made-up ones while you practise.
+2. Add clients and prices now or later. The AI can add them one at a time.
+3. Ask the AI: `Make a skill for something I do every week.` It will interview you and write the skill.
 
 ---
 
@@ -136,7 +144,7 @@ The AI checks in this order: sign-in succeeds, then `./kit google status` says `
 | `permission denied` on `./start.sh` | Type `chmod +x start.sh`, or `bash start.sh` |
 | The AI says it cannot start itself or a daemon folder fails | You asked the AI to run `start.sh`. Run it yourself in a terminal |
 | `Python 3 is not installed` | Do step 2, then open a new terminal and start again |
-| The AI says a kit file was changed ("CHANGED") | Type `git checkout .` in the kit folder, then start again |
+| The AI says a kit file was changed ("CHANGED") | Type `git checkout -- core kit kit.cmd security/rules.json` in the kit folder, then start again. This restores only the kit's locked files. Do not use `git checkout .`: it would also put back the example business over your own |
 | `./kit: command not found` | You are not in the kit folder. Type `cd hephaestus` |
 | Google sign-in says the file is missing | Tell the AI where the downloaded file is. It runs `./kit google client file=...` |
 | `Error: PermissionError`, a sandbox message, or `Could not reach Google` | Codex or another sandboxed tool: click **Approve** when it asks to run a Google command outside the sandbox. It asks every time. If you cannot approve, open a normal terminal in the kit folder and run `./kit google auth` there (Claude Code: type `! ./kit google auth`). Then go back to the AI and say "done" |

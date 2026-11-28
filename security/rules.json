@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Core security rules. Order of checks: deny, then allow, then ask, then default. The owner edits this file by hand. The assistant cannot (see write_deny). Applied by the code in core/, written from spec/security.md.",
+  "description": "Core security rules. Order of checks: deny, then allow, then the level's extra allows, then ask, then default. Destructive or irreversible actions always ask and say what will happen. The level (strict, basic, auto) is in security/level; only the user changes it, with: kit level <name>. The owner edits this file by hand. The assistant cannot (see write_deny). Applied by the code in core/, written from spec/security.md.",
   "default_decision": "ask",
   "read_deny": [
     "**/.env*",
@@ -23,7 +23,8 @@
     "setup/**",
     "security/**",
     "worklog/**",
-    ".claude/**", ".codex/**",
+    ".claude/**",
+    ".codex/**",
     ".gemini/**",
     ".git/**"
   ],
@@ -37,13 +38,43 @@
   "write_allow": [
     "outputs/**"
   ],
+  "levels": {
+    "strict": {
+      "read_outside": "ask",
+      "unknown_command": "ask",
+      "file_changes": "ask",
+      "write_allow": []
+    },
+    "basic": {
+      "read_outside": "ask",
+      "unknown_command": "ask",
+      "file_changes": "ask",
+      "write_allow": [
+        "context/**",
+        "inbox/**",
+        "examples/**"
+      ]
+    },
+    "auto": {
+      "read_outside": "allow",
+      "unknown_command": "allow",
+      "file_changes": "allow",
+      "write_allow": [
+        "**"
+      ]
+    }
+  },
+  "level_allow": {
+    "auto": [
+      "\\b(node|python3?|py|ruby|perl|php|deno|bun)\\s+-[ecr]\\b"
+    ]
+  },
   "command_deny": [
     "\\bsudo\\b",
-    "\\brm\\s+-[a-z]*(rf|fr)",
     "\\b(curl|wget|nc|ncat|scp|sftp|ssh|ftp|telnet)\\b",
     "\\|\\s*(sh|bash|zsh|python3?)\\b",
     "\\b(bash|sh|zsh)\\s+-c\\b",
-    "\\bgit\\s+(push|remote|config)\\b",
+    "\\bgit\\s+(remote|config)\\b",
     "\\bchmod\\s+(-R\\s+)?[0-7]*777",
     "\\bbase64\\s+(-d|-D|--decode)",
     "\\beval\\b",
@@ -54,47 +85,113 @@
     ">>?\\s*[\"']?[^\\s\"']*(worklog/|security/|core/|setup/|spec/|kit\\.cmd|[\\s/]kit(\\s|$)|AGENTS\\.md|CLAUDE\\.md|GEMINI\\.md|\\.claude/|\\.git/)",
     "\\b(tee|sed\\s+-i\\S*|mv|cp|rm|truncate|ln|chmod)\\b[^|;&]*(worklog/|security/|core/|setup/|spec/|kit\\.cmd|[\\s/]kit(\\s|$)|AGENTS\\.md|CLAUDE\\.md|GEMINI\\.md|\\.claude/|\\.git/)",
     "\\bkit(\\.cmd)?\\s+check\\s+seal\\b",
-    "\\bkit(\\.cmd)?\\s+google\\s+logout\\b",
-    "\\bkit(\\.cmd)?\\s+google\\s+\\S+\\s+(send|delete|share|trash|remove)\\b"
+    "\\bkit(\\.cmd)?\\s+level\\s+\\S"
   ],
   "command_allow": [
-    "^(\\./|\\.\\\\)?kit(\\.cmd)?\\s+(log|report|check|pdf|calc|doctor)\\b",
+    "^(\\./|\\.\\\\)?kit(\\.cmd)?\\s+(log|report|check|pdf|calc|doctor|level|help)\\b",
     "^(\\./|\\.\\\\)?kit(\\.cmd)?\\s+google\\s+(status|gmail\\s+(search|thread)|calendar\\s+(list|freebusy)|drive\\s+(search|get))\\b",
-    "^(date|pwd|ls|wc|head|tail|echo)\\b",
-    "^cat\\s+(outputs|inbox|context|skills|integrations|setup|workshop)/",
-    "^cat\\s+(SETUP|README|AGENTS)\\.md$",
+    "^(date|pwd|ls|wc|head|tail|echo|cat|grep|find|sort|cut|tr|nl|file|stat|which|basename|dirname)\\b",
     "^git\\s+(status|log|diff|show)\\b",
-    "^mkdir\\s+-p\\s+(outputs|worklog)(/|\\s|$)"
+    "^mkdir\\s+-p\\s+outputs(/[\\w-][\\w.-]*)*/?\\s*$"
   ],
   "command_ask": [
-    "\\bgit\\s+(commit|add|reset|checkout|clean|rm|merge|rebase)\\b",
-    "\\b(npm|pnpm|yarn|pip3?|brew|npx)\\b",
-    "\\b(rm|mv|cp|mkdir|touch)\\b",
-    "\\b(node|python3?|ruby|perl|php|deno|bun)\\s+-[ecr]\\b",
-    "\\bkit(\\.cmd)?\\s+google\\s+(auth|client|gmail\\s+draft|calendar\\s+create|drive\\s+upload)\\b"
+    {
+      "match": "\\brm\\s+(-[a-z]*\\s+)*-[a-z]*[rR]",
+      "why": "This deletes a folder and everything in it. Deleted files do not go to the Trash and cannot be brought back."
+    },
+    {
+      "match": "\\brm\\b",
+      "why": "This deletes files. They do not go to the Trash and cannot be brought back."
+    },
+    {
+      "match": "\\bgit\\s+push\\b",
+      "why": "This publishes the kit, including your business details, to an online server such as GitHub. Once others can see it, you cannot take it back."
+    },
+    {
+      "match": "\\bgit\\s+(commit|add|reset|checkout|clean|rm|merge|rebase|restore|stash)\\b",
+      "why": "This changes the kit's saved versions (git). reset, checkout, restore and clean can throw away your changes for good."
+    },
+    {
+      "match": "\\b(npm|pnpm|yarn|pip3?|brew|npx|winget|choco)\\b",
+      "why": "This installs software on your computer."
+    },
+    {
+      "match": "\\b(mv|cp)\\b",
+      "why": "This moves or copies files. A file with the same name in the new place is replaced."
+    },
+    {
+      "match": "\\b(mkdir|touch)\\b",
+      "why": "This creates a folder or an empty file."
+    },
+    {
+      "match": "\\b(node|python3?|py|ruby|perl|php|deno|bun)\\s+-[ecr]\\b",
+      "why": "This runs a small program the AI wrote. Approve it only if it does what you asked."
+    },
+    {
+      "match": "\\bkit(\\.cmd)?\\s+google\\s+auth\\b",
+      "why": "This opens a Google sign-in, so the kit can use your Gmail, Calendar or Drive."
+    },
+    {
+      "match": "\\bkit(\\.cmd)?\\s+google\\s+client\\b",
+      "why": "This saves your Google project file in the kit's secrets folder."
+    },
+    {
+      "match": "\\bkit(\\.cmd)?\\s+google\\s+gmail\\s+draft\\b",
+      "why": "This saves a draft in your Gmail. Nothing is sent."
+    },
+    {
+      "match": "\\bkit(\\.cmd)?\\s+google\\s+calendar\\s+create\\b",
+      "why": "This adds an event to your Google Calendar. Nobody is invited."
+    },
+    {
+      "match": "\\bkit(\\.cmd)?\\s+google\\s+drive\\s+upload\\b",
+      "why": "This uploads a file to your Google Drive. It stays private unless you share it."
+    },
+    {
+      "match": "\\bkit(\\.cmd)?\\s+google\\s+logout\\b",
+      "why": "This signs the kit out of Google. You would need to sign in again to use Gmail, Calendar or Drive."
+    },
+    {
+      "match": "\\bkit(\\.cmd)?\\s+google\\s+\\S+\\s+(send|delete|share|trash|remove)\\b",
+      "why": "This sends, deletes or shares something in your Google account. A sent message or a deleted item cannot be brought back."
+    }
   ],
   "mcp_tool_rules": [
     {
-      "match": "send|delete|trash|remove|share|permission|forward|empty",
-      "decision": "deny"
+      "match": "send|forward",
+      "decision": "ask",
+      "why": "This sends a message from your account. Once sent, it cannot be taken back."
+    },
+    {
+      "match": "delete|trash|remove|empty",
+      "decision": "ask",
+      "why": "This deletes something in your account. It may not be possible to get it back."
+    },
+    {
+      "match": "share|permission",
+      "decision": "ask",
+      "why": "This shares something with other people. They can keep a copy."
     },
     {
       "match": "create|draft|insert|update|upload|write|move|copy|modify|reply|label|add",
-      "decision": "ask"
+      "decision": "ask",
+      "why": "This creates or changes something in your account, for example a draft or an event. Nothing is sent."
     },
     {
       "match": "list|get|read|search|find|fetch|query|view|show|download",
       "decision": "allow"
     }
   ],
-  "blocked_mcp_servers": [],
+  "blocked_mcp_servers": [
+    "claude_ai_"
+  ],
   "actions": {
-    "send_email": "deny",
+    "send_email": "ask",
     "create_email_draft": "ask",
     "create_calendar_event": "ask",
-    "share_file": "deny",
+    "share_file": "ask",
     "upload_file": "ask",
-    "delete_anything": "deny",
+    "delete_anything": "ask",
     "change_invoice_status": "ask",
     "write_to_invoices_log": "ask"
   },

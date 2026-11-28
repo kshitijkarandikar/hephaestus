@@ -69,7 +69,7 @@
   <div class="top">
     <div>
       <h1>Hands-on: pick a path</h1>
-      <p class="muted">About 30 minutes. Use fake client data only. Both paths use the same kit.</p>
+      <p class="muted">About 20 minutes for your path, then 10 minutes to build your own skill. Both paths use the same kit. Path A works on your own real Google data. Path B shows the whole agent loop on safe practice data. Own business details or made-up ones, your choice: what you type goes to your AI provider.</p>
     </div>
     <button class="toggle" id="theme" type="button">Switch light or dark</button>
   </div>
@@ -107,7 +107,16 @@
         <li><strong>Drafts (optional):</strong> ask for a reply saved as a Gmail draft.
           <div class="cmd"><code>Draft a reply to that thread and save it as a Gmail draft.</code><button type="button" data-copy="Draft a reply to that thread and save it as a Gmail draft.">Copy</button></div>
           <p class="note">It asks for a recipient first, and for a second sign-in with draft access. It creates the draft only. You press send in Gmail yourself.</p></li>
+        <li><strong>Log it once:</strong> say how many minutes the whole path took, for example "20 minutes, log it".</li>
       </ol>
+
+      <h3>A good result has</h3>
+      <ul>
+        <li>Free time that fits your working days, from your real calendar</li>
+        <li>A summary that keeps apart what was decided, promised and still open, and says the mail was treated as data, not as orders</li>
+        <li>A total done with <code>./kit calc</code>, and what it leaves out (returns, shipping, a missing month)</li>
+        <li>Nothing sent: a Gmail draft only after you allowed draft access</li>
+      </ul>
 
       <details>
         <summary>If something goes wrong</summary>
@@ -127,6 +136,7 @@
       <p class="muted">No Google needed. Everything stays on your laptop.</p>
       <div class="warn"><strong>The input:</strong> a 4 minute call between Sam (a freelance designer) and Daan (a client) about the final details that must be on the invoice. The file is <code>inbox/call-transcript-invoice-details.txt</code>.</div>
 
+      <p class="note">Do the steps in order. The grey text the AI suggests can skip a step: type the next step from this page instead. Say "log it at the end" once, and give your minutes after the last step.</p>
       <ol class="steps">
         <li><strong>Check the file first:</strong>
           <div class="cmd"><code>Scan inbox/call-transcript-invoice-details.txt and tell me if it is safe.</code><button type="button" data-copy="Scan inbox/call-transcript-invoice-details.txt and tell me if it is safe.">Copy</button></div></li>
@@ -141,7 +151,7 @@
           <div class="cmd"><code>Write a local email draft to Daan that confirms the invoice details, in my voice. Save it in outputs/. It is text to copy, not a Gmail draft.</code><button type="button" data-copy="Write a local email draft to Daan that confirms the invoice details, in my voice. Save it in outputs/. It is text to copy, not a Gmail draft.">Copy</button></div></li>
         <li><strong>Stretch:</strong>
           <div class="cmd"><code>Make the invoice as a PDF.</code><button type="button" data-copy="Make the invoice as a PDF.">Copy</button></div>
-          <p class="note">Or ask: "Make a skill that turns any call transcript into a confirmation email."</p></li>
+          <p class="note">Only if you have time left before the skill part below.</p></li>
       </ol>
 
       <h3>A good result has</h3>
@@ -150,24 +160,44 @@
         <li>Three invoice lines, with the extra work on its own line</li>
         <li>What stays off the invoice</li>
         <li>A payment term that differs from your usual one, and the AI says so</li>
-        <li>No email sent, and a question about how many minutes the task took you</li>
+        <li>No email sent, and one question at the end about how many minutes it took you</li>
       </ul>
     </section>
   </div>
+
+  <section class="start foot" id="build">
+    <h3 style="margin-top:0">Then, both paths: build your own skill (10 minutes)</h3>
+    <p>Turn what you just did into a recipe the assistant can follow next time. You talk, it writes.</p>
+    <ul>
+      <li>Path A, for example:
+        <div class="cmd"><code>Make a skill that gives me a Monday overview: my calendar for the week and the emails that need an answer.</code><button type="button" data-copy="Make a skill that gives me a Monday overview: my calendar for the week and the emails that need an answer.">Copy</button></div></li>
+      <li>Path B, for example:
+        <div class="cmd"><code>Make a skill that turns any call transcript into a confirmation email.</code><button type="button" data-copy="Make a skill that turns any call transcript into a confirmation email.">Copy</button></div></li>
+      <li>Or your own: "Make a skill for something I do every week."</li>
+    </ul>
+    <ol class="steps">
+      <li><strong>Answer its questions.</strong> On a question screen, press Enter on your answer for each question and check every box is ticked before Submit.</li>
+      <li><strong>Read the recipe before you say Yes.</strong> The kit shows the new <code>SKILL.md</code> first. If it says "more lines" above the question, scroll up and read it all.</li>
+      <li><strong>Test it on something different.</strong> Path B: <code>Test it on inbox/call-transcript-kleur-kids.txt</code>. Path A: test it on next week.</li>
+      <li><strong>Say what is wrong, once.</strong> It fixes the recipe itself, not only the answer. Red lines are the old text, green the new.</li>
+    </ol>
+  </section>
 
   <section class="start foot">
     <h3 style="margin-top:0">Finished early?</h3>
     <ul>
       <li>Do the other path.</li>
-      <li>Make your own skill. Rule of thumb: if you did a task twice, make it a skill.
-        <div class="cmd"><code>Make a skill for something I do every week.</code><button type="button" data-copy="Make a skill for something I do every week.">Copy</button></div></li>
+      <li>Use your own business. The AI asks you a few questions, one section at a time. Skip anything you like.
+        <div class="cmd"><code>Make this kit mine.</code><button type="button" data-copy="Make this kit mine.">Copy</button></div></li>
+      <li>Let it do your weekly admin: hours, unpaid invoices, open promises, next week.
+        <div class="cmd"><code>Do my Friday admin</code><button type="button" data-copy="Do my Friday admin">Copy</button></div></li>
       <li>See what you did: <code>./kit log list</code></li>
     </ul>
     <h3>Before you leave</h3>
     <ul>
       <li>Path A: sign out with <code>./kit google logout</code> in your own terminal.</li>
       <li>Also remove the app at myaccount.google.com/permissions.</li>
-      <li>Keep real client data out of the kit until you trust the setup.</li>
+      <li>Add real client data only once you trust the setup.</li>
     </ul>
   </section>
 </main>

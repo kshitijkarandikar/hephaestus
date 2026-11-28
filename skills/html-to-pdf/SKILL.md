@@ -16,7 +16,6 @@ description: Turn an HTML file into a PDF with the Chrome or Edge browser on thi
 
 ## Rules
 - Only files inside `outputs/` or `context/templates/`.
-- Never put real client data into practice files.
 
 ## Log
 Last step: ask the user how many minutes this took them (optional), then run `./kit log add client="<client>" task="<what you did>" skill=html-to-pdf minutes=<n> files=<output file> outcome=<done|draft>`.

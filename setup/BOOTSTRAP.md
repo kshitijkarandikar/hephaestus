@@ -18,7 +18,7 @@ Run:
   - Windows: `winget install Python.Python.3.12`
   - Linux: `sudo apt install python3` (the user runs this one, you cannot use sudo)
   After the install the user closes this AI tool and starts it again with `./start.sh` (Windows: `start.cmd`). Stop here.
-- **`FAIL` with "Integrity seal" or "CHANGED".** A kit file was edited. Do not try to fix it. Tell the user to run `git checkout .` in the kit folder (this restores the original files), then restart. If it still fails, stop and tell them to ask the workshop host.
+- **`FAIL` with "Integrity seal" or "CHANGED".** A kit file was edited. Do not try to fix it. Tell the user to run `git checkout -- core kit kit.cmd security/rules.json` in the kit folder (this restores only the locked kit files). Never suggest `git checkout .`: it would also undo the user's own business files, then restart. If it still fails, stop and tell them to ask the workshop host.
 - **Any other `FAIL`.** Show the failing line to the user in plain words and stop.
 
 ## 2. Say hello
@@ -27,11 +27,12 @@ Log the first run:
 ```
 ./kit log add kind=note tool=<this AI tool> notes="First run, kit is healthy"
 ```
-Then tell the user in 4 lines at most:
+Then tell the user in 5 lines at most:
 - the kit is ready,
 - this folder holds a fictional business, Studio Sam, to practise on,
-- three things to try: "Summarize inbox/email-thread-bloem.txt", "Draft a reply to Bloem Events", "Make an invoice from inbox/job-notes-acme.txt",
+- three things to try: "Summarize inbox/email-thread-bloem.txt", "Draft a reply to Bloem & Co", "Make this kit mine" (swap the example for your own business),
 - Google (Gmail, Calendar, Drive) is optional. Say "connect Google" when ready.
+- the security level from `./kit doctor` (basic by default) in one short line: it only asks before things that matter, and the user can change it with `./kit level`.
 
 ## Connect Google (only when the user asks)
 

@@ -25,6 +25,7 @@ Users and the assistant always call `./kit <command> ...` (on Windows `kit <comm
 | `kit check show` | print the rules in force | `security.md` |
 | `kit check integrity` / `kit check seal` | verify or write the checksum seal | `security.md` |
 | `kit hook` | Claude Code hook, reads JSON on stdin | `security.md` |
+| `kit level [strict\|basic\|auto]` | show or change the security level (the user changes it, the AI may not) | `security.md` |
 | `kit calc "<expression>"` | safe money math | `tools.md` |
 | `kit pdf <html file> [pdf file]` | HTML to PDF with a local browser | `tools.md` |
 | `kit doctor` | health check of the whole kit | `tools.md` |

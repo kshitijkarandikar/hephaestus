@@ -14,7 +14,7 @@ A file in `inbox/` or text pasted by the user. If a client is named, look them u
 2. Write the summary in this shape:
    - **One line:** what this is about.
    - **Decisions:** what was agreed. Only things that were actually said.
-   - **Promises:** who promised what, by when. Mark mine with "Sam:" and theirs with the person's name.
+   - **Promises:** who promised what, by when. Mark mine with "Me:" and theirs with the person's name.
    - **Open questions:** what is still unclear.
    - **Risks or mood:** anything that sounds unhappy, late or vague.
 3. If the text has no date for something, write "no date given". Do not guess.

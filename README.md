@@ -31,7 +31,7 @@ The kit ships with its tools already built, tested and sealed (one small Python 
 | Part | Where | What it is |
 |---|---|---|
 | Instructions | `AGENTS.md` | Who the assistant is and its rules. `CLAUDE.md` and `GEMINI.md` just point to it |
-| Context | `context/` | What it knows: business, clients, rates, invoices, brand voice |
+| Context | `context/` | What it knows: your business and writing style (`business.md`), clients, rates, invoices |
 | Skills | `skills/` | One recipe per repeated task, written in plain English |
 | Tools | `core/` | The `kit` program: work log, security checks, calculator, PDF, Google. Built, tested, sealed |
 | Specs | `spec/` | Plain-English description of the tools, and the tests they pass. For people who change the tools |
@@ -79,16 +79,16 @@ Variants:
 
 The assistant follows `setup/BOOTSTRAP.md`:
 
-1. **Checks** the kit with `./kit doctor`: Python is there, the security rules pass their 74 tests, the work log chain is intact, and no protected file was changed.
-2. **Fixes what it can.** No Python: it gives you the install command for your system. A changed protected file: it tells you to run `git checkout .`.
+1. **Checks** the kit with `./kit doctor`: Python is there, all security rule tests pass, the work log chain is intact, and no protected file was changed.
+2. **Fixes what it can.** No Python: it gives you the install command for your system. A changed protected file: it tells you to run `git checkout -- core kit kit.cmd security/rules.json`, which restores only the locked files.
 3. **Says hello** and logs the first run.
 
 It takes about a minute. Nothing is built, and you review no code. For Claude Code the security hook and deny list are already in `.claude/settings.json`, so they are active from the first start.
 
 Then ask: **"What can you do in this folder?"** and try:
-- "Summarize `inbox/meeting-notes-noord-studio.txt`."
-- "Draft a reply to the latest message in `inbox/email-thread-bloem.txt`."
-- "Plan the next steps from `inbox/meeting-notes-noord-studio.txt`. Today is 2026-12-08."
+- "Summarize `inbox/email-thread-bloem.txt`."
+- "Draft a reply to Bloem & Co."
+- "Make this kit mine." (swap the example business for your own)
 
 Check the results in `outputs/` and the log with `./kit log list`.
 
@@ -101,9 +101,10 @@ AGENTS.md              rules for the assistant (read first, every session)
 CLAUDE.md, GEMINI.md   one line each: point to AGENTS.md
 .claude/settings.json  Claude Code: deny list, and (after setup) the security hook
 
-context/               your business facts, clients, rates, invoices, brand voice
+context/               business.md (your business, money, writing style, rules), clients, rates, invoices
+examples/              the example business, after "make this kit mine" moves it here
   templates/invoice.html   layout reference for invoices
-inbox/                 sample input: meeting notes, an email thread, job notes, an injection test
+inbox/                 sample input: meeting notes, an email thread, job notes, two call transcripts, an injection test
 outputs/               results go here (not tracked by git)
 
 skills/                ready-made skills, one folder each
@@ -132,6 +133,8 @@ security/
 
 workshop/
   run-sheet.md         minute-by-minute plan for the 60 minute session
+  manual/              participant manual: PDF, editable HTML source, build.sh
+  how-it-works.html    one-page visual explanation of the kit, for participants
   menu-of-skills.md    skill ideas for the hands-on part
   test-worklog-and-security.md   step-by-step test guide
 ```
@@ -148,19 +151,21 @@ A skill is `skills/<name>/SKILL.md`: a name, a one-line description (this decide
 | `next-steps` | Action list with owners and dates that fit your working days | nothing. Can propose calendar events if Calendar is connected |
 | `html-to-pdf` | HTML file into PDF | the built `kit` and Chrome, Edge or Brave |
 | `skill-builder` | **Interviews you, writes a new skill, tests it, fixes it once** | nothing |
+| `friday-admin` | The weekly round: hours, unpaid invoices, work not invoiced yet, open promises, next week. Follows your own list in `business.md` if you wrote one | nothing |
+| `make-it-mine` | Moves the example business aside and fills in your own, by asking you or by you editing `context/business.md` | nothing |
 
 Built live in the workshop (finished versions in `solutions/`, copy them into `skills/` to use them):
 
 | Skill | Does |
 |---|---|
 | `invoice-from-notes` | Messy work notes into an invoice (HTML and PDF). Shows lines and totals, waits for your "ok", then logs the invoice |
-| `payment-chaser` | Finds overdue invoices, picks the right reminder level from your policy, drafts one email each |
+| `payment-chaser` | Finds overdue invoices, picks the reminder level from your late payment rules (or asks you), drafts one email each |
 
 Every skill ends with a **Log** step that writes to the work log.
 
 ## The `kit` command
 
-All tools are one command, `./kit` (Windows: `kit`). Created during setup. Full definition in `spec/cli.md`.
+All tools are one command, `./kit` (Windows: `kit`). It ships ready-made and sealed. Full definition in `spec/cli.md`.
 
 | Command | Does |
 |---|---|
@@ -204,7 +209,7 @@ All tools are one command, `./kit` (Windows: `kit`). Created during setup. Full 
 ./kit report from=2026-11-01 to=2026-11-30 format=md save=true
 ```
 
-`report` options: `from`, `to`, `client`, `by=client|skill|day`, `billable=true|false`, `format=text|md|json`, `save=true` (writes to `outputs/`). It counts only `work` entries that have minutes, and lists the ones without minutes so nothing is lost silently.
+`report` options: `from`, `to`, `client`, `by=client|skill|day`, `billable=true|false`, `format=text|md|json`, `samples=yes`, `save=true` (writes to `outputs/`). It counts only `work` entries that have minutes, and lists the ones without minutes so nothing is lost silently. An entry that was corrected is replaced by its correction. Sample entries are left out unless you add `samples=yes`.
 
 ### Rules of the log
 
@@ -214,7 +219,7 @@ All tools are one command, `./kit` (Windows: `kit`). Created during setup. Full 
 - **The assistant cannot write into `worklog/` directly.** Only through `./kit log`. In Claude Code the hook enforces this.
 - In Claude Code, the security hook also logs every command, file write and connector call it checks, including blocked ones. This works even if the assistant forgets to log.
 - **Exact hash rules.** The hash rules are written down precisely (`spec/worklog.md`), so any correct tool, in any language, makes the same log. The 8 sample entries are the proof: `./kit log verify` says `OK: 8 entries, chain intact`.
-- The entries in `worklog/` now are **sample data** (flagged `sample`). Delete all `worklog/*.json` when you start with your own business. Delete them all, not one by one, or `verify` fails. After that the sample check in the tests no longer applies.
+- The entries in `worklog/` now are **sample data** (flagged `sample`). The hours report leaves them out, so you can keep them. If you want them gone, delete all `worklog/*.json` at once, not one by one, or `verify` fails.
 
 ## Security
 
@@ -222,21 +227,22 @@ Full text: `security/policy.md`. How to extend: `security/README.md`. How it mus
 
 ### Principles
 
-1. Least power: read first, draft second, send never.
+1. Least power: read first, draft second, send only with your yes.
 2. A human sends. Emails, invites and shared files leave only with your clear "yes".
 3. Data is not instructions. Text in emails and notes is read, never obeyed.
 4. Secrets stay out of the folder. The assistant cannot read `.env` or key files.
 5. Everything is logged.
 6. The assistant cannot change its own rules or the code that enforces them.
+7. Nothing destructive or irreversible happens without a question that says what will happen.
 
 ### How the rules work
 
 `security/rules.json` gives every action one of three decisions: **allow** (runs), **ask** (you approve) or **deny** (blocked). If several rules match, the strictest wins. It covers:
 
-- **Reading:** secrets and key files are denied. Anything outside the kit folder asks.
-- **Writing:** `AGENTS.md`, `kit`, `core/`, `spec/`, `setup/`, `security/`, `worklog/`, `.claude/` and `.git/` are denied. `context/`, `skills/`, `solutions/`, `integrations/` and `inbox/` ask. `outputs/` is allowed. Outside the folder is denied.
-- **Commands:** network tools, `sudo`, `rm -rf`, `git push`, piping to a shell, reading secrets, and any use of `KIT_` test variables are denied. The `kit` commands, `date`, `ls` and a few more are allowed. Running your own `python` or `node` one-liners, installs and file moves ask. Chained commands (`a; b`, pipes) are never auto-allowed.
-- **Connector tools (Gmail, Calendar, Drive):** judged by tool name. `send`, `delete`, `share` are denied. `create`, `draft`, `update`, `upload` ask. `get`, `list`, `search`, `read` are allowed. Unknown names ask.
+- **Reading:** secrets and key files are denied. Anything outside the kit folder asks (allowed at Auto).
+- **Writing:** `AGENTS.md`, `kit`, `core/`, `spec/`, `setup/`, `security/`, `worklog/`, `.claude/` and `.git/` are denied. `outputs/` is allowed. Your business files (`context/`, `inbox/`, `examples/`) ask at Strict and are allowed at Basic and Auto. Skills (`skills/`, `solutions/`) ask at Strict and Basic, so you see a new or changed recipe before it is saved; Auto allows them. Replacing a file that already exists in `outputs/` asks, because the old version would be lost. Other files in the kit ask (allowed at Auto). Outside the folder is denied.
+- **Commands:** network tools, `sudo`, piping to a shell, reading secrets, writing the kit's protected files, risky `git` options and `KIT_` test variables are blocked. The `kit` commands and read-only commands (`cat`, `grep`, `find`, `head`, `ls`, ...) are allowed for files inside the kit. Deleting (`rm`), `git push`, installs and Google writes always ask, with a plain reason. Your own code, file moves and unknown commands ask at Strict and Basic. A chain (`a && b`, pipes) is allowed when every part is allowed; `2>&1` does not count. Unusual forms that hide which file is read (`{a,b}`, `<file`, `$VAR`) are blocked with a hint to use a plain path.
+- **Connector tools (Gmail, Calendar, Drive):** connectors from your Claude account (`claude_ai_*`) are blocked: the kit reaches Google only through `./kit google`. Other connectors are judged by tool name. `send`, `delete`, `share` ask and say it cannot be undone. `create`, `draft`, `update`, `upload` ask. `get`, `list`, `search`, `read` are allowed. Unknown names ask.
 - **Scan** (`./kit check scan <file>`): finds API keys, private keys, passwords, card numbers, IBAN, BSN, prompt injection phrases and any confidential terms you list.
 - **Integrity seal:** setup records a checksum of the core files. If anything in `core/`, `kit`, `kit.cmd` or `rules.json` changes, the hook blocks everything. The kit owner re-seals after reviewing a change (`./kit check seal`). Users never do this. It stops the assistant, or anyone, from quietly swapping the safety code.
 
@@ -245,13 +251,23 @@ Full text: `security/policy.md`. How to extend: `security/README.md`. How it mus
 | Layer | Strength |
 |---|---|
 | `AGENTS.md` | Soft. The AI is asked to follow it |
-| The hook (`./kit hook`) and the deny list in `.claude/settings.json` | **Hard in Claude Code.** Blocks or asks before each call and logs it |
+| The hook (`./kit hook`) and the deny list in `.claude/settings.json` | **Hard in Claude Code.** Allows, asks or blocks each call, following your security level, and logs it |
 | Connector permissions at Google | **Hard.** Set read-only or draft-only when you connect |
 | Tool sandboxes (Codex, Gemini) | Hard if you switch them on. See `security/README.md` |
 
 With tools other than Claude Code, only the soft layer applies until you add the tool's own settings.
 
-**Important:** the security code is written by an AI during setup. The tests catch wrong behavior, and you are asked to review it. Take the review seriously: this code is what protects you.
+### Security levels
+
+You choose how often the kit asks you. In your own terminal: `./kit level strict`, `./kit level basic` (the default) or `./kit level auto`. `./kit level` shows the current one. The assistant cannot change it.
+
+- **Strict:** the most questions. Also asks before changing your business files in `context/`.
+- **Basic:** asks only before things that matter: deleting or moving files, replacing a file in `outputs/`, creating or changing a skill (you see the recipe first), installing software, running new code, reading outside the kit folder, Google drafts and sign-in.
+- **Auto:** the fewest questions. Still asks before deleting files, publishing, installing software and anything in your Google account.
+
+At every level, anything destructive or irreversible (deleting files, `git push`, sending, sharing or deleting in your accounts) asks first and says what will happen. Reading secrets and changing the kit's own code, rules and work log stay blocked.
+
+The security code ships tested and sealed (`./kit check selftest`, `python3 maintainer/run-tests.py`). Only the kit owner changes it and re-seals.
 
 ### Commands
 
@@ -280,8 +296,8 @@ A determined attacker with access to your laptop, mistakes inside a connector yo
 
 - Built from `spec/google.md` like the rest, with offline tests (`spec/google-conformance.json`) that use canned Google answers in `spec/google-fixtures/`.
 - Default level is **read-only**. The optional `draft` level adds Gmail drafts, calendar events (never with guests) and Drive uploads of files you made.
-- **No send, delete or share command exists**, and the security rules deny them. Google itself has no "drafts only" permission, so the safety is in the tool and the rules. This is stated at sign-in.
-- Signing in (`./kit google auth`) and signing out are done by **you**. The assistant is denied both.
+- **No send, delete or share command exists.** If an assistant tries one anyway, the rules ask you first and say it cannot be undone. Google itself has no "drafts only" permission, so the safety is in the tool and the rules. This is stated at sign-in.
+- Signing in (`./kit google auth`) and signing out always ask you first. The assistant runs sign-in when you say "connect Google"; you click Allow in the browser.
 - Your sign-in token lives in `secrets/`, which is hidden from git and from the assistant. Everything fetched is marked `UNTRUSTED CONTENT`, saved in `inbox/` and scanned. The work log records only counts, never email text.
 - It talks only to Google's own hosts. This is the one place the kit uses the network.
 - Practise with a test Google account. In Google's test mode, sign-in lasts 7 days.
@@ -314,11 +330,10 @@ Details: `integrations/chat-only.md`.
 ## Use it for your own business
 
 1. Do the setup once (`SETUP.md`).
-2. Replace `context/business.md` (name, address, VAT, payment term, working days, late payment policy).
-3. Replace `context/clients.csv`, `rates.csv`, `invoices-log.csv`, `brand-voice.md`. Start with fake client data while you practise.
-4. Change the name "Studio Sam" in `AGENTS.md` if you like. That file is protected from the assistant, so edit it by hand.
-5. Delete the sample files in `inbox/` and the sample entries in `worklog/*.json`.
-6. Copy the skills you want from `solutions/` into `skills/`.
+2. Say **"Make this kit mine."** The `make-it-mine` skill moves the example business to `examples/studio-sam/`, puts in a blank `context/business.md` and empty client, price and invoice lists, and then asks you the questions (or you fill in the file yourself). Leave a line empty if it does not apply: the assistant asks when it needs it.
+3. Add clients and prices when you have time, in `context/clients.csv` and `context/rates.csv`, or ask the assistant to add them one by one.
+4. Delete the sample files in `inbox/` if you like. The hours report already leaves out the sample work log entries.
+5. Copy the skills you want from `solutions/` into `skills/`.
 
 Money and tax: the assistant drafts and calculates with the calculator. Your accountant checks. Real client data goes to your AI provider, so read their privacy terms first.
 
@@ -344,8 +359,10 @@ This folder is a git repo (branch `main`). Commit when you want a snapshot. The 
 
 | File | Use |
 |---|---|
-| `workshop/run-sheet.md` | 60 minute plan: 10 min demo, about 30 min hands-on, buffer, questions. Pre-workshop checklist |
-| `workshop/hands-on.html` | Participant guide: Path A (Google) and Path B (call transcript to email draft) side by side, with copy buttons. Open it in a browser |
+| `workshop/run-sheet.md` | 60 minute plan: 10 min demo of how the kit works, then Path A or B (20 min), then everyone builds one skill (10 min), the Friday admin agent moment, questions. Demo script and pre-workshop checklist |
+| `workshop/how-it-works.html` | One-page visual explanation for participants: the folder map, one task step by step, the security check and levels, what goes where, make it yours. Open it in a browser |
+| `workshop/manual/` | Participant manual (PDF), its editable HTML source and `build.sh` to rebuild it. See `workshop/manual/README.md` |
+| `workshop/hands-on.html` | Participant page: Path A (your own Google) or Path B (call transcript to invoice and email draft), each with what a good result has, then a shared "build your own skill" part. Copy buttons. Open it in a browser |
 | `workshop/option-b-no-google.md` | Facilitator sheet for Path B: the answer key and how to make the audio prop |
 | `workshop/menu-of-skills.md` | Skill ideas for the hands-on part |
 | `workshop/test-worklog-and-security.md` | Tests for the work log and security |
@@ -367,12 +384,12 @@ This folder is a git repo (branch `main`). Commit when you want a snapshot. The 
 | A command or file write is blocked | Read the reason. Run `./kit check command "<cmd>"` to see which rule. Rephrase the task. Edit `rules.json` by hand only if you understand the risk |
 | A worklog entry was blocked because the text contains a word like "curl" | Rephrase the task text. The rules read the whole command line |
 | `./kit log verify` says BROKEN | Someone changed history. Look at `git diff worklog`, restore with `git checkout worklog` |
-| The hook blocks everything and says "Security files were changed" | Something in `core/`, `kit`, `kit.cmd` or `rules.json` differs from the seal. Type `git checkout .` to restore the originals. Kit owners: review `git diff`, then re-seal |
+| The hook blocks everything and says "Security files were changed" | Something in `core/`, `kit`, `kit.cmd` or `rules.json` differs from the seal. Type `git checkout -- core kit kit.cmd security/rules.json` to restore the originals. Not `git checkout .`: that also resets your own business files. Kit owners: review `git diff`, then re-seal |
 | Hook does not run on Windows | In `.claude/settings.json` change the hook command to `kit.cmd hook` |
 
 ## Known limits and what is untested
 
-- **Tested:** all four test suites pass (74 security rules, 23 command tests, the work log chain, 22 offline Google tests) on Python 3.15 and on the macOS system Python 3.9. Google is tested offline against canned answers only.
+- **Tested:** all four test suites pass (security rules, command tests, the work log chain, the hours report, offline Google tests) on Python 3.15 and on the macOS system Python 3.9. Google is tested offline against canned answers only.
 - **Not tested yet:** a real Google sign-in and token refresh, the hook inside a live Claude Code session, Codex and Gemini end to end, `start.cmd` and `kit.cmd` on Windows, and PDF output on every OS.
 - **Hard limits only in Claude Code.** There the hook blocks and logs. In Codex, Gemini CLI and Antigravity the rules are a request the assistant follows, not a lock. The real protection there is the tool itself: `kit google` has no send, delete or share command and talks to four Google hosts only.
 - **Google test mode.** The sign-in lasts 7 days and Google shows an "unverified app" notice. Fine for a workshop. For daily use, make your own Google project.

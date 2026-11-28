@@ -15,21 +15,21 @@ td.num, th.num { text-align: right; }
 .total { font-weight: bold; border-top: 2px solid #222; }
 .pay { margin-top: 10mm; padding: 4mm; background: #eef3ff; break-inside: avoid; }
 </style></head><body>
-<!-- Reference layout. Copy this structure, replace every value. -->
+<!-- Reference layout. Copy this structure, replace every value. Currency, VAT rate and label, registration and bank details come from context/business.md. Leave a line out if business.md has no value for it. -->
 <div class="top">
   <div><h1>Invoice</h1>No. {{number}}<br>Date: {{date}}<br>Due: {{due_date}}</div>
-  <div>{{business name, address, KvK, BTW number}}</div>
+  <div>{{business name, address}}<br>{{company registration number}}<br>{{VAT number}}</div>
 </div>
 <div><strong>{{client}}</strong><br>{{contact}}<br>{{address}}</div>
 <table>
   <tr><th>Description</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr>
   <!-- one row per line -->
-  <tr><td>{{description}}</td><td class="num">{{qty}}</td><td class="num">€ {{rate}}</td><td class="num">€ {{amount}}</td></tr>
+  <tr><td>{{description}}</td><td class="num">{{qty}}</td><td class="num">{{currency}} {{rate}}</td><td class="num">{{currency}} {{amount}}</td></tr>
 </table>
 <div class="totals">
-  <div><span>Subtotal</span><span>€ {{subtotal}}</span></div>
-  <div><span>BTW 21%</span><span>€ {{vat}}</span></div>
-  <div class="total"><span>Total</span><span>€ {{total}}</span></div>
+  <div><span>Subtotal</span><span>{{currency}} {{subtotal}}</span></div>
+  <div><span>{{VAT label}} {{VAT rate}}</span><span>{{currency}} {{vat}}</span></div>
+  <div class="total"><span>Total</span><span>{{currency}} {{total}}</span></div>
 </div>
-<div class="pay">Please pay € {{total}} before {{due_date}} to {{IBAN}}, reference {{number}}.</div>
+<div class="pay">Please pay {{currency}} {{total}} before {{due_date}} to {{bank details}}, reference {{number}}.</div>
 </body></html>
