@@ -263,7 +263,7 @@ Full text: `security/policy.md`. How to extend: `security/README.md`. How it mus
 | `AGENTS.md` | Soft. The AI is asked to follow it |
 | The hook (`./kit hook`) and the deny list in `.claude/settings.json` | **Hard in Claude Code.** Allows, asks or blocks each call, following your security level, and logs it |
 | Connector permissions at Google | **Hard.** Set read-only or draft-only when you connect |
-| Tool sandboxes (Codex, Gemini) | Hard if you switch them on. See `security/README.md` |
+| Tool sandboxes (Codex, Gemini) | Hard if you switch them on. See `security/README.md`. In the ChatGPT/Codex app choose **Ask for approval**: it asks before files outside the kit folder and before using the internet, not before deleting files inside the kit |
 
 With tools other than Claude Code, only the soft layer applies until you add the tool's own settings.
 

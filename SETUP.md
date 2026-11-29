@@ -59,6 +59,7 @@ Open the `hephaestus` folder in your AI tool:
 
 - **Claude Code, Codex or Gemini CLI** (command line): in the terminal, inside the kit folder, type `claude` (or `codex`, or `gemini`).
 - **An app or editor** (the ChatGPT/Codex app, Antigravity, VS Code): open the `hephaestus` folder as a project or workspace, then open the AI chat or agent panel.
+  - ChatGPT/Codex app: below the message box, set approvals to **Ask for approval**, not "Approve for me". Even then, the app does not ask before changing or deleting files inside the kit folder. There the kit's own rules make the AI ask you first.
 
 Then type:
 
