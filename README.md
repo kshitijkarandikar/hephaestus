@@ -66,14 +66,15 @@ cd hephaestus
 start.cmd           # Windows
 ```
 
-`start.sh` is a short shell script. It finds your AI tool (Claude Code, Codex or Gemini CLI), starts it in this folder, and, on the first run, tells it to do a quick health check. No tool installed? It prints the install links.
+`start.sh` is a short shell script. It finds your AI tool (Claude Code, Codex, Gemini CLI or Antigravity), starts it in this folder, and, on the first run, tells it to do a quick health check. It also finds the `codex` command that comes with the ChatGPT or Codex desktop app, which the app does not add to your terminal by itself. No tool installed? It prints the install links.
 
 `start.sh` is for **you**, in a normal terminal. Do not ask an AI to run it: it would try to start a second AI tool inside the first one and fail (the sandbox blocks it).
 
 Variants:
-- `./start.sh claude` starts a specific tool (`codex`, `gemini` also work). Windows: `start.cmd claude`.
+- `./start.sh claude` starts a specific tool (`codex`, `gemini`, `antigravity` also work). Windows: `start.cmd claude`.
 - `./start.sh pack` builds `outputs/pack.md` for a chat window. No AI tool needed.
-- Antigravity or another desktop app: open the folder as a project, then type: `Read setup/BOOTSTRAP.md and do the first run of this kit.`
+- Antigravity is a desktop app, so it cannot get a first message from the script. `./start.sh antigravity` opens this folder in it and copies the message for you (Mac). Paste it into the agent panel.
+- Another desktop app: open the folder as a project, then type: `Read setup/BOOTSTRAP.md and do the first run of this kit.`
 
 ## What happens on first start
 
