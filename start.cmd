@@ -12,6 +12,15 @@ rem Look for the real first-run entry (its notes field), not a logged command th
 findstr /r /m /c:"notes.: .First run, kit is healthy" worklog\*.json >nul 2>nul
 if not errorlevel 1 set "KITPROMPT=What can you do in this folder?"
 if errorlevel 1 set "FIRSTRUN=1"
+rem Without Python the kit's tools are off. The assistant still works with the files, in a limited way.
+set "HASPY="
+python3 -c "import sys; sys.exit(0 if sys.version_info[0]==3 else 1)" >nul 2>nul && set "HASPY=1"
+if not defined HASPY python -c "import sys; sys.exit(0 if sys.version_info[0]==3 else 1)" >nul 2>nul && set "HASPY=1"
+if not defined HASPY py -3 -c "import sys" >nul 2>nul && set "HASPY=1"
+if not defined HASPY set "KITPROMPT=Read setup/BOOTSTRAP.md, the part 'Without Python', and tell me what you can and cannot do in this folder."
+if not defined HASPY set "FIRSTRUN="
+if not defined HASPY echo Note: Python 3 is not installed. The kit works in a limited way: no security check, work log, calculator, PDF or Google.
+if not defined HASPY echo Install it for the full kit: winget install Python.Python.3.12
 
 if /i "%~1"=="pack" goto pack
 set "CHOICE=%~1"

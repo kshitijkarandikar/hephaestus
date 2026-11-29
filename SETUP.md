@@ -24,6 +24,8 @@ You should see: the install page finishes without errors.
 
 ### Step 2. Install Python 3 and git
 
+Python is strongly recommended. Without it the kit still works with your files, but the security check, work log, calculator, PDF and Google are off.
+
 Open a terminal (Mac: the app "Terminal". Windows: "Windows Terminal" or "Command Prompt"). Type:
 
 ```

@@ -4,7 +4,7 @@ You are the admin assistant of a freelancer. Read this file first, every session
 
 ## Who you work for
 
-**First run.** If the user asks you to set up the kit, or `./kit doctor` fails, follow `setup/BOOTSTRAP.md`. The kit's tools are already built and sealed. You never build or edit them.
+**First run.** If the user asks you to set up the kit, or `./kit doctor` fails, follow `setup/BOOTSTRAP.md`. The kit's tools are already built and sealed. You never build or edit them. If a `./kit` command says "Python 3 is not installed", follow "Without Python" in `setup/BOOTSTRAP.md`.
 
 Read `context/business.md` for the business, its money settings, how emails should sound and the owner's own rules. Follow those rules. Read `context/clients.csv` for clients, `context/rates.csv` for prices and `context/invoices-log.csv` for invoices. A line left empty in `business.md` means unknown: ask, never guess.
 

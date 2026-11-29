@@ -5,7 +5,7 @@
 - `kit` (Mac, Linux): a short shell script. Runs the generated program in `core/` with the chosen runtime and passes all arguments, standard input and the exit code through. Mark it executable.
 - `kit.cmd` (Windows): the same for cmd and PowerShell.
 
-The shipped launchers (`kit`, `kit.cmd`) look for `python3`, then `python` (Windows also `py -3`), and run `core/kit.py`. If no Python 3 is found they print the install command and exit 1. A port to another language replaces the launchers and `core/`.
+The shipped launchers (`kit`, `kit.cmd`) look for `python3`, then `python` (Windows also `py -3`), and run `core/kit.py`. If no Python 3 is found they print the install command and exit 1, except for `kit hook`: then they read and ignore stdin, print `{"systemMessage":"<Python 3 is not installed, so the security check of the kit is off ...>"}` at most once a day (a marker file in the temp folder), and exit 0, so Claude Code's own permission rules and the deny list in `.claude/settings.json` decide. The kit stays usable without Python, with its tools off (`setup/BOOTSTRAP.md`, "Without Python"). A port to another language replaces the launchers and `core/`.
 
 Users and the assistant always call `./kit <command> ...` (on Windows `kit <command> ...`).
 

@@ -9,6 +9,16 @@ PROMPT_SETUP="Read setup/BOOTSTRAP.md and do the first run of this kit."
 PROMPT_NORMAL="What can you do in this folder?"
 # Look for the real first-run entry (its notes field), not a logged command that mentions it.
 if grep -qs '"notes": "First run, kit is healthy"' worklog/*.json; then PROMPT="$PROMPT_NORMAL"; else PROMPT="$PROMPT_SETUP"; fi
+# Without Python the kit's tools are off. The assistant still works with the files, in a limited way.
+HAS_PY=""
+for p in python3 python; do
+  command -v "$p" >/dev/null 2>&1 && "$p" -c 'import sys; sys.exit(0 if sys.version_info[0]==3 else 1)' 2>/dev/null && HAS_PY=1 && break
+done
+if [ -z "$HAS_PY" ]; then
+  PROMPT="Read setup/BOOTSTRAP.md, the part 'Without Python', and tell me what you can and cannot do in this folder."
+  echo "Note: Python 3 is not installed. The kit works in a limited way: no security check, work log, calculator, PDF or Google."
+  echo "Install it for the full kit. Mac: xcode-select --install   Windows: winget install Python.Python.3.12"
+fi
 
 if [ "$1" = "pack" ]; then
   mkdir -p outputs

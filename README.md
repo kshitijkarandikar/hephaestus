@@ -51,7 +51,7 @@ You can read and change every file. That is the whole trick.
 ## What you need
 
 - An AI tool that works in a folder: **Claude Code** (tested path), ChatGPT Codex, Gemini CLI or Antigravity. A chat window also works in a reduced way (see below).
-- **Python 3.9 or newer.** Macs get it with a one-time `xcode-select --install`. You do not need to install it first: if it is missing, the assistant tells you the exact command.
+- **Python 3.9 or newer, strongly recommended.** Macs get it with a one-time `xcode-select --install`. If it is missing, the assistant tells you the exact command. Without Python the kit still works with your files (skills, drafts, summaries), but its tools are off: the security check, work log, calculator, PDF and Google. In Claude Code, Claude Code's own permission questions and the deny list in `.claude/settings.json` still apply, and a message says the check is off.
 - **Chrome, Edge or Brave** for PDF output.
 - A terminal. Mac and Linux are the main path. Windows has a `start.cmd` that is untested.
 
@@ -80,7 +80,7 @@ Variants:
 The assistant follows `setup/BOOTSTRAP.md`:
 
 1. **Checks** the kit with `./kit doctor`: Python is there, all security rule tests pass, the work log chain is intact, and no protected file was changed.
-2. **Fixes what it can.** No Python: it gives you the install command for your system. A changed protected file: it tells you to run `git checkout -- core kit kit.cmd security/rules.json`, which restores only the locked files.
+2. **Fixes what it can.** No Python: it gives you the install command for your system, or carries on in a limited mode if you prefer (see "Without Python" in `setup/BOOTSTRAP.md`). A changed protected file: it tells you to run `git checkout -- core kit kit.cmd security/rules.json`, which restores only the locked files.
 3. **Says hello** and logs the first run.
 
 It takes about a minute. Nothing is built, and you review no code. For Claude Code the security hook and deny list are already in `.claude/settings.json`, so they are active from the first start.
