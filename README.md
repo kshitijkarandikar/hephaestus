@@ -91,7 +91,7 @@ The assistant follows `setup/BOOTSTRAP.md`:
 
 1. **Checks** the kit with `./kit doctor`: Python is there, all security rule tests pass, the work log chain is intact, and no protected file was changed.
 2. **Fixes what it can.** No Python: it gives you the install command for your system, or carries on in a limited mode if you prefer (see "Without Python" in `setup/BOOTSTRAP.md`). A changed protected file: it tells you to run `git checkout -- core kit kit.cmd security/rules.json`, which restores only the locked files.
-3. **Says hello** and logs the first run.
+3. **Logs the first run** and asks the first question: make this kit yours now (a few questions about your business, about 5 minutes), or **later** and practise on the example business first.
 
 It takes about a minute. Nothing is built, and you review no code. For Claude Code the security hook and deny list are already in `.claude/settings.json`, so they are active from the first start.
 
@@ -200,7 +200,7 @@ All tools are one command, `./kit` (Windows: `kit`). It ships ready-made and sea
 | `kind` | `work` (counts for hours), `approval`, `blocked`, `tool`, `note` |
 | `client`, `task`, `skill` | what was done, for whom, with which skill |
 | `tool` | which AI tool did it, for example `claude-code` |
-| `minutes` | **your** time in minutes. Only you know it. The assistant must ask and never invent it |
+| `minutes` | **your** time in minutes. Only you know it. The assistant does not ask and never invents it: say "that took 20 minutes" when you want a task in your hours |
 | `billable` | defaults to true for `work` |
 | `files` | files made, for example `outputs/invoice-2026-014-acme-bikes.pdf` |
 | `outcome` | `done`, `draft`, `waiting`, or for tool entries `allow`, `ask`, `deny` |
@@ -340,7 +340,8 @@ Details: `integrations/chat-only.md`.
 ## Use it for your own business
 
 1. Do the setup once (`SETUP.md`).
-2. Say **"Make this kit mine."** The `make-it-mine` skill moves the example business to `examples/studio-sam/`, puts in a blank `context/business.md` and empty client, price and invoice lists, and then asks you the questions (or you fill in the file yourself). Leave a line empty if it does not apply: the assistant asks when it needs it.
+2. Say **yes** when the first run asks to make the kit yours, or say **"Make this kit mine."** later. The `make-it-mine` skill keeps a copy of the example business in `examples/studio-sam/`, puts in a blank `context/business.md` (the Full version also empty client, price and invoice lists), and then asks you the questions (or you fill in the file yourself). Leave a line empty if it does not apply: the assistant asks when it needs it.
+   Practice tasks keep Studio Sam's settings. When a task is about the example emails, clients or invoices, the assistant reads Sam's files from `examples/studio-sam/` and says so, so the workshop exercises give the same results. Your own work uses your files in `context/`.
 3. Add clients and prices when you have time, in `context/clients.csv` and `context/rates.csv`, or ask the assistant to add them one by one.
 4. Delete the sample files in `inbox/` if you like. The hours report already leaves out the sample work log entries.
 5. Copy the skills you want from `solutions/` into `skills/`.

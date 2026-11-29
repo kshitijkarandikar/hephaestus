@@ -46,12 +46,20 @@ Log the first run:
 ```
 ./kit log add kind=note tool=<this AI tool> notes="First run, kit is healthy"
 ```
-Then tell the user in 5 lines at most:
-- the kit is ready,
-- this folder holds a fictional business, Studio Sam, to practise on,
-- three things to try: "Summarize inbox/email-thread-bloem.txt", "Draft a reply to Bloem & Co", "Make this kit mine" (swap the example for your own business),
-- Google (Gmail, Calendar, Drive) is optional. Say "connect Google" when ready.
+Then tell the user, in a few short lines:
+- the kit is ready (the health check passed),
 - the security level from `./kit doctor` (basic by default) in one short line: it only asks before things that matter, and the user can change it with `./kit level`.
+
+**First step: make the kit theirs.** Right away, in the same message, ask:
+"First step: make this kit yours. I will ask a few questions about your business, about 5 minutes. The practice exercises keep working with the example business's own settings. Shall we start? Or say **later** to try the kit first on the example business, Studio Sam."
+
+- **Yes** (or anything like it): follow the `make-it-mine` skill. Suggest **Quick**, so the practice tasks keep working, but let the user choose.
+- **Later**: say this folder holds a fictional business, Studio Sam, to practise on, and give three things to try: "Summarize inbox/email-thread-bloem.txt", "Draft a reply to Bloem & Co", "Do my Friday admin". Say "Make this kit mine" works any time.
+- If the user's first message was already a task (for example "Draft a reply to Bloem & Co"), do not hold it up: ask the question above in one line, then do the task.
+
+When make-it-mine is done (or after "later"), say in one line each:
+- Google (Gmail, Calendar, Drive) is optional. Say "connect Google" when ready.
+- Tasks go in the work log without asking. If they want a task in their hours, they can say how long it took, any time.
 
 ## Connect Google (only when the user asks)
 

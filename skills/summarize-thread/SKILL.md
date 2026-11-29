@@ -26,4 +26,4 @@ A file in `inbox/` or text pasted by the user. If a client is named, look them u
 - Quote short phrases when the exact words matter, like a budget.
 
 ## Log
-Last step: ask the user how many minutes this took them (optional), then run `./kit log add client="<client>" task="<what you did>" skill=summarize-thread minutes=<n> files=<output file> outcome=<done|draft>`.
+Last step: run `./kit log add client="<client>" task="<what you did>" skill=summarize-thread files=<output file> outcome=<done|draft>`. Do not ask for minutes: add `minutes=<n>` only if the user already said how long it took.

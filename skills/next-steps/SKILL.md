@@ -27,4 +27,4 @@ Notes, a summary from `summarize-thread`, or an inbox file. Optional: today's da
 - Flag anything that depends on a missing answer.
 
 ## Log
-Last step: ask the user how many minutes this took them (optional), then run `./kit log add client="<client>" task="<what you did>" skill=next-steps minutes=<n> files=<output file> outcome=<done|draft>`.
+Last step: run `./kit log add client="<client>" task="<what you did>" skill=next-steps files=<output file> outcome=<done|draft>`. Do not ask for minutes: add `minutes=<n>` only if the user already said how long it took.

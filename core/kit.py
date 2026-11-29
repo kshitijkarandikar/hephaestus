@@ -284,7 +284,7 @@ Fields for add (key=value; put quotes around values with spaces):
   task="..."          what was done (required for work entries)
   client="..."        client name as in context/clients.csv
   skill="..."         skill used; several: skill="summarize-thread, draft-reply"
-  minutes=<number>    the user's own time. Ask them, never guess. Leave out if unknown
+  minutes=<number>    the user's own time, only if they said it. Never ask, never guess
   files="a.md,b.md"   output files, comma separated
   outcome=done|draft
   billable=no         own work that is not billed (default: billable)

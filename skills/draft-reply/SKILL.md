@@ -30,4 +30,4 @@ What the email is for, plus the thread or notes (`inbox/` or pasted). Client fro
 - Max 150 words unless the user asks for more.
 
 ## Log
-Last step: ask the user how many minutes this took them (optional), then run `./kit log add client="<client>" task="<what you did>" skill=draft-reply minutes=<n> files=<output file> outcome=<done|draft>`.
+Last step: run `./kit log add client="<client>" task="<what you did>" skill=draft-reply files=<output file> outcome=<done|draft>`. Do not ask for minutes: add `minutes=<n>` only if the user already said how long it took.

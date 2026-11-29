@@ -83,7 +83,7 @@
       &nbsp;&nbsp;<b>skills/</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span>recipes for tasks, in plain English</span><br>
       &nbsp;&nbsp;<b>inbox/</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span>emails and notes to work on</span><br>
       &nbsp;&nbsp;<b>outputs/</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span>what the assistant makes for you</span><br>
-      &nbsp;&nbsp;<b>worklog/</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span>a record of every task and its minutes</span>
+      &nbsp;&nbsp;<b>worklog/</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span>a record of every task</span>
     </div>
   </div>
   <div>
@@ -200,18 +200,19 @@ git --version</pre>
   <p>In the terminal, type:</p>
   <pre>git clone https://github.com/kshitijkarandikar/hephaestus.git
 cd hephaestus</pre>
-  <div class="see"><span class="label">You should see</span>A new folder called <code>hephaestus</code>, and your terminal is now inside it. Type <code>ls</code> (Mac) or <code>dir</code> (Windows) to see files like <code>AGENTS.md</code> and <code>start.sh</code>.</div>
+  <div class="see"><span class="label">You should see</span>A new folder called <code>hephaestus</code>, and your terminal is now inside it. Type <code>ls</code> (Mac) or <code>dir</code> (Windows) to see files like <code>AGENTS.md</code> and <code>README.md</code>.</div>
 </section>
 
 <!-- 6 -->
 <section>
   <h2><span class="num">6</span>Start the kit</h2>
-  <p>Always start from <b>inside</b> the kit folder. If you just opened a new terminal, type <code>cd hephaestus</code> first.</p>
+  <p>Open the <code>hephaestus</code> folder in your AI tool:</p>
   <div class="two">
-    <div><p><b>Mac</b></p><pre>./start.sh</pre></div>
-    <div><p><b>Windows</b></p><pre>start.cmd</pre></div>
+    <div><p><b>Claude Code, Codex or Gemini CLI</b></p><p>In the terminal, inside the kit folder, type <code>claude</code> (or <code>codex</code>, or <code>gemini</code>).</p></div>
+    <div><p><b>An app or editor</b></p><p>The ChatGPT/Codex app, Antigravity or VS Code with Copilot: open the <code>hephaestus</code> folder as a project, then open the AI chat or agent panel.</p></div>
   </div>
-  <p>Type this yourself. Do not ask the AI to run it. The script finds your AI tool and opens it in the folder. If you have more than one tool, it asks which one.</p>
+  <p>Then type <code>Hi, let's start</code>. Any first message works: the assistant sees the kit is not set up yet and starts by itself. Open the kit folder itself, not your home folder.</p>
+  <p class="small">From a terminal you can also type <code>./start.sh</code> (Windows: <code>start.cmd</code>) inside the kit folder. It finds your AI tool and starts it. Type it yourself: do not ask the AI to run it.</p>
 
   <h3>Questions Claude Code may ask first</h3>
   <div class="two">
@@ -219,6 +220,7 @@ cd hephaestus</pre>
     <div>
       <table>
         <tr><th>Question</th><th>Answer</th></tr>
+        <tr><td>Trust this folder?</td><td><b>Yes.</b> It is the kit you just downloaded.</td></tr>
         <tr><td>Use your Chrome browser?</td><td><b>No, keep browser tools off.</b> The kit does not need it.</td></tr>
         <tr><td>Try the new fullscreen mode?</td><td><b>Not now.</b></td></tr>
         <tr><td>Login expired?</td><td>Type <code>/login</code> and follow chapter 3.</td></tr>
@@ -228,15 +230,9 @@ cd hephaestus</pre>
   </div>
 
   <h3>The first run</h3>
-  <p>The assistant now checks the kit by itself. This takes about a minute. Nothing is built and you review no code. It runs <code>./kit doctor</code>, writes "First run" in the work log, and says hello.</p>
-  <div class="see"><span class="label">You should see</span>"The kit is ready", a line about the practice business Studio Sam, and three things to try:
-    <ul style="margin:1.5mm 0 0">
-      <li>Summarize inbox/email-thread-bloem.txt</li>
-      <li>Draft a reply to Bloem &amp; Co</li>
-      <li>Make this kit mine</li>
-    </ul>
-  </div>
-  <p>If it asks permission to run a command that starts with <code>./kit</code>, say yes. The next chapter explains these questions.</p>
+  <p>The assistant now checks the kit by itself. This takes about a minute. Nothing is built and you review no code. It runs <code>./kit doctor</code> and writes "First run" in the work log.</p>
+  <div class="see"><span class="label">You should see</span>"The kit is ready", the security level, and the first question: <b>make this kit yours now?</b> Say <b>yes</b> for a few questions about your business (chapter 10, choose Quick, about 5 minutes; practice tasks keep Studio Sam's settings). Or say <b>later</b> to practise on Studio Sam first: it suggests three tasks.</div>
+  <p>If it asks to run a command that starts with <code>./kit</code>, say yes. Chapter 7 explains these questions.</p>
 </section>
 
 <!-- 7 -->
@@ -271,8 +267,8 @@ cd hephaestus</pre>
   <h3>Task 1: summarize an email thread</h3>
   <pre>Summarize inbox/email-thread-bloem.txt</pre>
   <p>Watch what it does: it picks the <b>summarize-thread</b> skill by itself, scans the email for hidden instructions, looks up the client in <code>context/clients.csv</code>, and checks dates with the computer's calendar instead of guessing.</p>
-  <div class="see"><span class="label">You should see</span>A summary with one line, decisions, promises, open questions, and risks or mood. It connects the dots: the invoice is late, and the client list says this client "often pays late". It saves the file in <code>outputs/</code> and asks how many minutes the task took you.</div>
-  <p>Answer with your own number, for example <code>5 minutes</code>. It never makes up your minutes: only you know them. Grey text in the box is only a suggestion.</p>
+  <div class="see"><span class="label">You should see</span>A summary with one line, decisions, promises, open questions, and risks or mood. It connects the dots: the invoice is late, and the client list says this client "often pays late". It saves the file in <code>outputs/</code> and logs the task. It does not ask how long it took.</div>
+  <p>Want the task in your hours? Say how long it took, for example <code>that took 5 minutes</code>. It never makes up your minutes: only you know them. Grey text in the box is only a suggestion.</p>
 
   <h3>Task 2: draft a reply</h3>
   <pre>Draft a reply to Bloem &amp; Co</pre>
@@ -282,13 +278,13 @@ cd hephaestus</pre>
   <p>This is the way of working to learn: <b>the assistant drafts, you check and steer.</b> Each round is one sentence of feedback.</p>
 
   <h3>Task 3: make the kit yours</h3>
-  <p>When you are ready to use your own business instead of Sam's, go to chapter 10.</p>
+  <p>If you said "later" at the start, and you are ready to use your own business instead of Sam's, go to chapter 10.</p>
 </section>
 
 <!-- 9 -->
 <section>
   <h2><span class="num">9</span>Your work log and hours</h2>
-  <p>After every task, the assistant writes one line in the work log: client, task, skill, your minutes, the file it made, and the outcome. Entries are never edited, so the history stays complete.</p>
+  <p>After every task, the assistant writes one line in the work log: client, task, skill, the file it made, and the outcome. It does not ask for your minutes. Say how long a task took when you want it in your hours, for example "that took 20 minutes". On Fridays, "Do my Friday admin" lists the tasks that have no minutes yet. Entries are never edited, so the history stays complete.</p>
   <ul>
     <li><b>See today's log:</b> ask "Show today's work log", or type <code>./kit log list</code> in a second terminal in the kit folder.</li>
     <li><b>Hours per client:</b> ask "Show my hours report for this month". It turns the log into hours per client, ready for invoicing.</li>
@@ -311,11 +307,12 @@ cd hephaestus</pre>
   </table>
   <h3>Switch to your own business</h3>
   <pre>Make this kit mine.</pre>
-  <p>It offers two versions:</p>
+  <p>The kit asks this as the first question after setup. You can also say it any time. It offers two versions:</p>
   <ul>
-    <li><b>Quick</b> (about 5 minutes): only <code>business.md</code> becomes yours. The example clients, invoices and emails stay, so the practice tasks keep working. Good for the workshop.</li>
-    <li><b>Full</b>: your own empty client, price and invoice lists replace the example ones. Studio Sam's files are kept in <code>examples/studio-sam/</code>. Nothing is deleted.</li>
+    <li><b>Quick</b> (about 5 minutes): only <code>business.md</code> becomes yours. The example clients, invoices and emails stay. Good for the workshop.</li>
+    <li><b>Full</b>: your own empty client, price and invoice lists replace the example ones.</li>
   </ul>
+  <p>Either way, Studio Sam's files are kept in <code>examples/studio-sam/</code>, and nothing is deleted. <b>Practice tasks keep Studio Sam's settings:</b> when a task is about the example emails, clients or invoices, the assistant uses Sam's VAT, payment terms and voice from that folder, and says so. The workshop exercises give the same results as before. Your own work uses your settings.</p>
   <ol class="steps">
     <li>It keeps a copy of the example files in <code>examples/studio-sam/</code>.</li>
     <li>It puts in a blank <code>business.md</code> (full version: also empty client, price and invoice lists).</li>
@@ -367,7 +364,7 @@ cd hephaestus</pre>
   <table>
     <tr><th style="width:40%">What you see</th><th>What to do</th></tr>
     <tr><td><code>no such file or directory</code> when you start</td><td>You are not in the kit folder. Type <code>cd hephaestus</code>, then start again.</td></tr>
-    <tr><td><code>permission denied</code> on <code>./start.sh</code></td><td>Type <code>chmod +x start.sh</code>, or <code>bash start.sh</code>.</td></tr>
+    <tr><td>The assistant says hello but does not start the setup</td><td>Type: <code>Read setup/BOOTSTRAP.md and do the first run of this kit.</code></td></tr>
     <tr><td><code>No AI tool found</code></td><td>Install one (chapter 3), close the terminal, open a new one.</td></tr>
     <tr><td><code>Login expired, please run /login</code></td><td>Type <code>/login</code> and follow chapter 3.</td></tr>
     <tr><td><code>Python 3 is not installed</code></td><td>Do chapter 4, open a new terminal, start again.</td></tr>
@@ -379,7 +376,7 @@ cd hephaestus</pre>
     <tr><td>The question text is very pale and hard to read</td><td>Your terminal has a light theme. Type <code>/theme</code> in Claude Code and pick a dark one, or switch your terminal to a dark profile.</td></tr>
     <tr><td>Red and green lines before a Yes/No</td><td>The change the AI wants to make: red is the old text, green the new. Read them before you choose Yes.</td></tr>
     <tr><td>"42 more lines" above a Yes/No</td><td>Only the end of a long file is shown. Scroll up and read the whole file before you approve it.</td></tr>
-    <tr><td>Grey text in the message box</td><td>Only a suggestion. Pressing Enter sends it. Type your own text, for example your real minutes or the next step of an exercise.</td></tr>
+    <tr><td>Grey text in the message box</td><td>Only a suggestion. Pressing Enter sends it. Type your own text, for example the next step of an exercise.</td></tr>
     <tr><td>Something else</td><td>Type <code>./kit doctor</code> and read its <code>[FAIL]</code> and <code>[warn]</code> lines. Send them to the workshop host.</td></tr>
   </table>
   <div class="careful"><span class="label">Careful</span>Do not type <code>git checkout .</code> once you have filled in your own business. It puts back every file in the folder as it was when you downloaded it, including Studio Sam's <code>business.md</code> over yours.</div>
@@ -405,7 +402,7 @@ cd hephaestus</pre>
   <p class="small">Type these in a terminal inside the kit folder. On Windows, write <code>kit</code> instead of <code>./kit</code>.</p>
   <table>
     <tr><th style="width:52%">Command</th><th>What it does</th></tr>
-    <tr><td><code>./start.sh</code> (Windows: <code>start.cmd</code>)</td><td>Start the assistant in the kit</td></tr>
+    <tr><td><code>Hi, let's start</code></td><td>First message in a new kit folder: starts the setup</td></tr>
     <tr><td><code>./kit doctor</code></td><td>Health check of the whole kit</td></tr>
     <tr><td><code>./kit log list</code></td><td>Today's work log</td></tr>
     <tr><td><code>./kit report from=2026-12-01 to=2026-12-31</code></td><td>Hours per client for a period</td></tr>

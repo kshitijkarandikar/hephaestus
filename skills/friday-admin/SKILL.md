@@ -11,7 +11,7 @@ description: The weekly admin round. Hours this week, unpaid and overdue invoice
 ## Steps
 1. **Use the owner's own list first.** If "My rules" in `context/business.md` describes a Friday or weekly admin routine, follow that list and skip the parts below it does not mention.
 2. **Dates.** Today with `date +%F`, and the Monday of this week.
-3. **Hours.** `./kit report from=<monday> to=<today>`. Mention work entries without minutes.
+3. **Hours.** `./kit report from=<monday> to=<today>`. List this week's work entries without minutes in one short list, and say once: "If you want these in your hours, tell me roughly how long each took." Do not wait for an answer. If the user gives minutes later, add an entry with `corrects=<id>` for each.
 4. **Money.** In `context/invoices-log.csv`, list every unpaid invoice: amount, due date, days overdue (work days out with the computer, not in your head). If `business.md` has late payment rules, say which step each overdue invoice is at. If not, just list them. Totals with `./kit calc`.
 5. **Not invoiced yet.** Compare work notes in `inbox/` and work entries in the log with the descriptions and hours in `context/invoices-log.csv`. Name work that has no invoice yet. Never suggest billing the same work twice: when it is unclear whether something is already on an invoice, ask.
 6. **Open promises.** From recent summaries and drafts in `outputs/` and notes in `inbox/`: what was promised, to whom, by when. Flag anything that is late, and drafts that are not sent yet.
@@ -29,4 +29,4 @@ description: The weekly admin round. Hours this week, unpaid and overdue invoice
 - Short: the admin file fits on one screen.
 
 ## Log
-Last step, once: ask the user how many minutes this took them, then run `./kit log add task="Friday admin" skill=friday-admin minutes=<n> files=<all files you made, comma separated> billable=no outcome=done notes="Nothing sent"`.
+Last step: run `./kit log add task="Friday admin" skill=friday-admin files=<all files you made, comma separated> billable=no outcome=done notes="Nothing sent"`.

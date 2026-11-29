@@ -26,4 +26,4 @@ Needs Google connected: `./kit google status` says signed in. If not, say "conne
 - Do not put mail text in the work log.
 
 ## Log
-Last step: ask the user how many minutes this took them (optional), then run `./kit log add client="<client or none>" task="found emails: <what>" skill=find-emails minutes=<n> files=<output file> outcome=done`.
+Last step: run `./kit log add client="<client or none>" task="found emails: <what>" skill=find-emails files=<output file> outcome=done`. Do not ask for minutes: add `minutes=<n>` only if the user already said how long it took.

@@ -84,7 +84,7 @@ The AI runs a health check. This takes about a minute. The kit is already built 
 
 Most things run without a question. When the kit does ask, the question says in plain words what will happen, for example "This deletes files. They cannot be brought back." Read it, then choose Yes or No. Commands that start with `./kit` only touch this folder. The kit starts at security level **Basic**. You can change it later with `./kit level` (see `README.md`).
 
-You should see: `All good.` and a short hello with three things to try.
+You should see: `All good.`, then the first question: shall we make this kit yours now? Say **yes** to answer a few questions about your business (about 5 minutes, choose **Quick**), or **later** to practise on the example business, Studio Sam, first. You can say "Make this kit mine" any time.
 
 ### Step 6. Try it
 
@@ -100,7 +100,7 @@ You should see a list of skills: summarize, draft a reply, next steps, Friday ad
 Summarize inbox/email-thread-bloem.txt
 ```
 
-You should see: a summary with decisions, promises and open questions. It saves a file in `outputs/` and asks how many minutes it took you. Answer with a number, or say you do not know.
+You should see: a summary with decisions, promises and open questions. It saves a file in `outputs/` and logs the task. It does not ask how long it took. If you want a task in your hours, say so, for example "that took 10 minutes".
 
 ### Step 7. Check your work log
 
@@ -131,7 +131,7 @@ The AI checks in this order: sign-in succeeds, then `./kit google status` says `
 
 ## Part 3: Make it yours
 
-1. Ask the AI: `Make this kit mine.` It moves the example business aside (nothing is deleted) and asks you about your business, one section at a time. You can also fill in `context/business.md` yourself. Skip any line that does not apply. What you type goes to your AI provider: real details are fine, and so are made-up ones while you practise.
+1. If you said "later" at the first run, ask the AI: `Make this kit mine.` It keeps a copy of the example business (nothing is deleted) and asks you about your business, one section at a time. Practice tasks keep using the example business's settings. You can also fill in `context/business.md` yourself. Skip any line that does not apply. What you type goes to your AI provider: real details are fine, and so are made-up ones while you practise.
 2. Add clients and prices now or later. The AI can add them one at a time.
 3. Ask the AI: `Make a skill for something I do every week.` It will interview you and write the skill.
 

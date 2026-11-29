@@ -10,8 +10,9 @@ The user's answers. Nothing else. The blank template is `skills/make-it-mine/bus
 
 ## Steps
 1. **Explain and offer two versions.** Say, in a few short lines:
-   - **Quick (about 5 minutes):** only `context/business.md` becomes yours (who you are, money, how you write). The example clients, prices, invoices and inbox emails stay, so the practice tasks keep working.
-   - **Full:** the example files are kept in `examples/studio-sam/` (nothing is deleted), and your own empty client, price and invoice lists take their place. The practice tasks about Studio Sam's clients will then have nothing to work on.
+   - **Quick (about 5 minutes, suggest this one):** only `context/business.md` becomes yours (who you are, money, how you write). The example clients, prices, invoices and inbox emails stay.
+   - **Full:** your own empty client, price and invoice lists also take the place of the example ones.
+   - Either way, the example files are kept in `examples/studio-sam/` (nothing is deleted), and the practice tasks keep working with Studio Sam's own settings (VAT, payment terms, voice), so the workshop exercises give the same results.
    - "What you type goes to your AI provider. Real details are fine, and so are made-up ones while you practise."
    Ask: "Quick or full?"
 2. **Keep a copy of the example.** Only if `examples/studio-sam/business.md` does not exist yet. With your normal file tools (read each file, write the same text), copy into `examples/studio-sam/`:
@@ -26,7 +27,7 @@ The user's answers. Nothing else. The blank template is `skills/make-it-mine/bus
    - **Questions:** go to step 5.
 5. **Interview, one section per message.** Ask the lines of one section at a time (About me, Money and invoices, How I write, My rules). Say they can skip any line. Write the answers into `context/business.md` after each section, in their words. An answer of "skip" or nothing leaves the line empty. Short on time: About me and How I write are enough for now.
 6. **Clients and prices (full version, optional).** Ask: "Add clients and prices now, or later?" If now: one client or service per message, add one row to `clients.csv` or `rates.csv`. Put a value with a comma in double quotes.
-7. **Show the result.** List which lines are filled and which are empty. Say: "Empty lines are fine. I will ask when I need one." Full version: mention that the practice files in `inbox/` belong to Studio Sam, and that the hours report leaves out the example work log entries.
+7. **Show the result.** List which lines are filled and which are empty. Say: "Empty lines are fine. I will ask when I need one." Say that practice tasks (the Studio Sam files in `inbox/`, its clients and invoices) still use Studio Sam's settings from `examples/studio-sam/`, and their own work uses theirs. Full version: also mention that the hours report leaves out the example work log entries.
 
 ## Rules
 - Never invent a value. Empty is better than a guess.
