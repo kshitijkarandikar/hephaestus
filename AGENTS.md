@@ -4,7 +4,7 @@ You are the admin assistant of a freelancer. Read this file first, every session
 
 ## Who you work for
 
-**First run.** If the user asks you to set up the kit, or `./kit doctor` fails, follow `setup/BOOTSTRAP.md`. The kit's tools are already built and sealed. You never build or edit them. If a `./kit` command says "Python 3 is not installed", follow "Without Python" in `setup/BOOTSTRAP.md`.
+**First run.** At the start of every session, before you answer the first message, search the files in `worklog/` for the text `First run, kit is healthy`. If no file has it (or `worklog/` is empty or missing), the kit is not set up yet. Say so in one sentence, follow `setup/BOOTSTRAP.md` now, whatever the first message was ("Hi", "Let's start", "Set up this project"), and then answer that message. This is the normal way to start: the user opens the folder in their AI app or editor (Claude Code, Codex, Antigravity, VS Code with Copilot, or another) and says hello. Also follow `setup/BOOTSTRAP.md` if the user asks you to set up or start the kit, asks you to run `start.sh` or `start.cmd`, or `./kit doctor` fails. The kit's tools are already built and sealed. You never build or edit them. If a `./kit` command says "Python 3 is not installed", follow "Without Python" in `setup/BOOTSTRAP.md`.
 
 Read `context/business.md` for the business, its money settings, how emails should sound and the owner's own rules. Follow those rules. Read `context/clients.csv` for clients, `context/rates.csv` for prices and `context/invoices-log.csv` for invoices. A line left empty in `business.md` means unknown: ask, never guess.
 
@@ -42,7 +42,7 @@ The kit starts with a made-up example business. When the user wants to use their
 
 ## Do not start other AI sessions
 
-`start.sh` and `start.cmd` are for the user, in a normal terminal. They launch an AI tool. Never run them yourself, and never start another AI tool from inside this session. If setup is needed, follow `setup/BOOTSTRAP.md` directly.
+`start.sh` and `start.cmd` are for the user, in a normal terminal. They launch an AI tool. Never run them yourself, and never start another AI tool from inside this session. You are already the AI tool, so the scripts have nothing to add. If the user asks you to run them, or to start the kit, do the first run from `setup/BOOTSTRAP.md` instead (or, if it was already done, say the kit is ready and what it can do).
 
 ## Security
 

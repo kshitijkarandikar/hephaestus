@@ -33,23 +33,35 @@ if [ "$1" = "pack" ]; then
   exit 0
 fi
 
-# The Codex desktop app (inside ChatGPT.app, or a standalone Codex.app) ships the codex
-# command but does not put it on PATH. Use the bundled one when no codex is on PATH.
-if ! command -v codex >/dev/null 2>&1; then
-  for d in /Applications/ChatGPT.app /Applications/Codex.app "$HOME/Applications/ChatGPT.app" "$HOME/Applications/Codex.app"; do
-    if [ -x "$d/Contents/Resources/codex-cli/bin/codex" ]; then PATH="$d/Contents/Resources/codex-cli/bin:$PATH"; break; fi
-  done
-fi
-
-# Antigravity is a desktop app. Find its app bundle (Mac) or its command (Linux).
-has_antigravity() {
-  command -v antigravity >/dev/null 2>&1 && return 0
-  [ -d /Applications/Antigravity.app ] || [ -d "$HOME/Applications/Antigravity.app" ]
+# Desktop apps (the ChatGPT/Codex app, Antigravity) often do not put their command on
+# the PATH. Then the script asks the user where it is, instead of searching the disk.
+AG_APP=""
+hint() {
+  case "$1" in
+    codex) echo "Mac, ChatGPT app: /Applications/ChatGPT.app/Contents/Resources/codex-cli/bin" ;;
+    antigravity) echo "Mac: you can also drag Antigravity.app from Applications into this window" ;;
+  esac
 }
+ask_folder() {
+  [ -t 0 ] || return 1
+  echo "$1 is not on your PATH. If it is installed, give the folder that holds the $1 program."
+  hint "$1"
+  printf 'Folder (press Enter to skip): '
+  IFS= read -r dir || return 1
+  dir=$(printf '%s' "$dir" | sed -e 's/\\ / /g' -e 's/^["'\'']//' -e 's/["'\'']$//' -e 's:/*$::' -e 's/ *$//')
+  [ -n "$dir" ] || return 1
+  case "$dir" in
+    *.app) [ "$1" = antigravity ] && [ -d "$dir" ] && { AG_APP="$dir"; return 0; } ;;
+  esac
+  [ -f "$dir" ] && dir=$(dirname "$dir")   # they gave the program itself
+  if [ -x "$dir/$1" ]; then PATH="$dir:$PATH"; return 0; fi
+  echo "No $1 program found in: $dir"
+  return 1
+}
+has_tool() { [ "$1" = antigravity ] && [ -n "$AG_APP" ] && return 0; command -v "$1" >/dev/null 2>&1; }
 
 tools=""
-for t in claude codex gemini; do command -v "$t" >/dev/null 2>&1 && tools="$tools $t"; done
-has_antigravity && tools="$tools antigravity"
+for t in claude codex gemini antigravity; do has_tool "$t" && tools="$tools $t"; done
 
 launch() {
   echo
@@ -60,8 +72,8 @@ launch() {
   case "$1" in
     antigravity)
       # A desktop app cannot take a first message, so open the folder and copy the message.
-      if command -v pbcopy >/dev/null 2>&1; then printf '%s' "$PROMPT" | pbcopy; echo "The message is copied. Paste it into the Antigravity agent panel."; fi
-      if command -v antigravity >/dev/null 2>&1; then antigravity "$PWD"; else open -a Antigravity "$PWD"; fi
+      if command -v pbcopy >/dev/null 2>&1; then printf '%s' "$PROMPT" | pbcopy; echo "The message is copied. Paste it into the Antigravity agent panel, or just say hello."; fi
+      if [ -n "$AG_APP" ]; then open -a "$AG_APP" "$PWD"; else antigravity "$PWD"; fi
       exit 0 ;;
     claude|codex) exec "$1" "$PROMPT" ;;
     *) exec "$1" ;;
@@ -70,9 +82,9 @@ launch() {
 
 if [ -n "$1" ]; then
   case "$1" in claude|codex|gemini|antigravity) ;; *) echo "Unknown option: $1"; exit 1;; esac
-  if [ "$1" = antigravity ]; then has_antigravity; else command -v "$1" >/dev/null 2>&1; fi \
-    || { echo "$1 is not installed. See the install links below."; tools=""; }
-  [ -n "$tools" ] && launch "$1"
+  if has_tool "$1" || ask_folder "$1"; then launch "$1"; fi
+  echo "$1 was not found. See the install links below."
+  tools=""
 fi
 
 if [ -n "$tools" ]; then
@@ -88,7 +100,15 @@ if [ -n "$tools" ]; then
 fi
 
 cat <<'MSG'
-No AI tool found. Install one, then run ./start.sh again:
+No AI tool found on your PATH.
+
+Easiest: open this folder in your AI app or editor (Claude Code, the ChatGPT/Codex app,
+Antigravity, VS Code with Copilot) and say hello. The assistant does the setup.
+
+Installed the ChatGPT/Codex app or Antigravity? Run ./start.sh codex or ./start.sh antigravity
+and give the folder when asked.
+
+No AI tool yet? Install one:
 
   Claude Code    https://docs.claude.com/en/docs/claude-code/setup
   ChatGPT Codex  https://github.com/openai/codex

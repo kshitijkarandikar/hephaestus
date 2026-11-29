@@ -1,7 +1,7 @@
 @echo off
 rem One command to get started on Windows:   start.cmd
 rem   start.cmd            start the first AI tool found in this folder
-rem   start.cmd claude     start a specific tool (also: codex, gemini)
+rem   start.cmd claude     start a specific tool (also: codex, gemini, antigravity)
 rem   start.cmd pack       make outputs\pack.md for a chat window (no AI tool needed)
 setlocal
 cd /d "%~dp0"
@@ -25,7 +25,7 @@ if not defined HASPY echo Install it for the full kit: winget install Python.Pyt
 if /i "%~1"=="pack" goto pack
 set "CHOICE=%~1"
 if not "%CHOICE%"=="" goto launch
-for %%t in (claude codex gemini) do call :probe %%t
+for %%t in (claude codex gemini antigravity) do call :probe %%t
 if "%CHOICE%"=="" goto none
 goto launch
 
@@ -37,8 +37,10 @@ exit /b
 
 :launch
 where %CHOICE% >nul 2>nul
+if errorlevel 1 call :askfolder
+where %CHOICE% >nul 2>nul
 if errorlevel 1 (
-  echo %CHOICE% is not installed.
+  echo %CHOICE% was not found.
   goto none
 )
 echo.
@@ -46,7 +48,32 @@ echo Starting %CHOICE% in this folder.
 if defined FIRSTRUN echo First run: the AI checks the kit, about a minute.
 echo If it does not start by itself, type:  %KITPROMPT%
 echo.
+if /i "%CHOICE%"=="antigravity" goto antigravity
 if /i "%CHOICE%"=="gemini" (gemini) else (%CHOICE% "%KITPROMPT%")
+exit /b
+
+:antigravity
+rem A desktop app cannot take a first message, so open the folder and copy the message.
+<nul set /p "=%KITPROMPT%" | clip
+echo The message is copied. Paste it into the Antigravity agent panel, or just say hello.
+start "" antigravity "%CD%"
+exit /b
+
+:askfolder
+rem Desktop apps (the ChatGPT/Codex app, Antigravity) often do not put their program on the PATH.
+rem Ask the user where it is, instead of searching the disk.
+echo %CHOICE% is not on your PATH. If it is installed, give the folder that holds the %CHOICE% program.
+echo Tip: in File Explorer, right-click the program and choose "Copy as path", then paste it here.
+set "DIR="
+set /p "DIR=Folder (press Enter to skip): "
+if not defined DIR exit /b
+set "DIR=%DIR:"=%"
+rem They may have given the program itself instead of its folder.
+if not exist "%DIR%\" for %%f in ("%DIR%") do set "DIR=%%~dpf"
+if "%DIR:~-1%"=="\" set "DIR=%DIR:~0,-1%"
+set "PATH=%DIR%;%PATH%"
+where %CHOICE% >nul 2>nul
+if errorlevel 1 echo No %CHOICE% program found in: %DIR%
 exit /b
 
 :pack
@@ -72,11 +99,20 @@ echo Made outputs\pack.md. Upload it to a Project or Gem, or paste it as your fi
 exit /b
 
 :none
-echo No AI tool found. Install one, then run start.cmd again:
+echo No AI tool found on your PATH.
+echo.
+echo Easiest: open this folder in your AI app or editor (Claude Code, the ChatGPT/Codex app,
+echo Antigravity, VS Code with Copilot) and say hello. The assistant does the setup.
+echo.
+echo Installed the ChatGPT/Codex app or Antigravity? Run start.cmd codex or start.cmd antigravity
+echo and give the folder when asked.
+echo.
+echo No AI tool yet? Install one:
 echo.
 echo   Claude Code    https://docs.claude.com/en/docs/claude-code/setup
 echo   ChatGPT Codex  https://github.com/openai/codex
 echo   Gemini CLI     https://github.com/google-gemini/gemini-cli
+echo   Antigravity    https://antigravity.google
 echo.
 echo Only have a chat window? Run: start.cmd pack
 exit /b 1

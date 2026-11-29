@@ -17,6 +17,7 @@ You need one of these. Pick the one you already have an account for:
 - **Claude Code** (best tested): https://docs.claude.com/en/docs/claude-code/setup. You need a paid Claude plan (Pro or higher). No paid plan? Use Codex or Gemini.
 - **ChatGPT Codex**: https://github.com/openai/codex
 - **Gemini CLI**: https://github.com/google-gemini/gemini-cli
+- **An AI app or editor** you already use also works: the ChatGPT/Codex app, Antigravity (https://antigravity.google) or VS Code with GitHub Copilot. These are less tested.
 
 You should see: the install page finishes without errors.
 
@@ -50,34 +51,32 @@ git clone https://github.com/kshitijkarandikar/hephaestus.git
 cd hephaestus
 ```
 
-You should see: a new folder `hephaestus`, and your terminal is now inside it. Type `ls` (Mac) or `dir` (Windows) to see files like `AGENTS.md` and `start.sh`.
+You should see: a new folder `hephaestus`, and your terminal is now inside it. Type `ls` (Mac) or `dir` (Windows) to see files like `AGENTS.md` and `README.md`.
 
 ### Step 4. Start the kit
 
-Mac and Linux:
+Open the `hephaestus` folder in your AI tool:
+
+- **Claude Code, Codex or Gemini CLI** (command line): in the terminal, inside the kit folder, type `claude` (or `codex`, or `gemini`).
+- **An app or editor** (the ChatGPT/Codex app, Antigravity, VS Code): open the `hephaestus` folder as a project or workspace, then open the AI chat or agent panel.
+
+Then type:
 
 ```
-./start.sh
+Hi, let's start
 ```
 
-Windows:
+Any first message works. The AI sees the kit is not set up yet and starts the setup by itself. If it does not, type: `Read setup/BOOTSTRAP.md and do the first run of this kit.`
 
-```
-start.cmd
-```
-
-Do this yourself in the terminal. Do not ask the AI to run it.
-
-Always start it from inside the kit folder (`cd hephaestus` first). In your home folder, `./start.sh` gives "no such file or directory".
-
-You should see: `Starting Claude Code in this folder.` (or Codex, or Gemini). Then the AI tool opens and starts working on its own. If it says "No AI tool found", go back to step 1.
+Always open the kit folder itself, not your home folder or the folder above it.
 
 Claude Code may ask a few questions first:
+- **Trust this folder?** Choose **Yes**. It is the kit you just downloaded.
 - **Use your Chrome browser?** Choose **No**. The kit does not need it.
 - **Try the new fullscreen mode?** Choose **Not now**.
 - **Login expired?** Type `/login` and follow step 1 again.
 
-On a Mac you may see `permission denied`. Type `chmod +x start.sh` and try again.
+**Or start from the terminal.** Inside the kit folder, type `./start.sh` (Mac and Linux) or `start.cmd` (Windows). It finds your AI tool, starts it and gives it the first message. Do this yourself in the terminal, never ask the AI to run it. On a Mac you may see `permission denied`: type `chmod +x start.sh` and try again.
 
 ### Step 5. Let it check the kit
 
@@ -142,9 +141,10 @@ The AI checks in this order: sign-in succeeds, then `./kit google status` says `
 
 | What you see | What to do |
 |---|---|
-| `No AI tool found` | Install one (step 1), close the terminal, open a new one |
+| `No AI tool found` | Install one (step 1), close the terminal, open a new one. Or open the kit folder in your AI app and say hello |
 | `permission denied` on `./start.sh` | Type `chmod +x start.sh`, or `bash start.sh` |
-| The AI says it cannot start itself or a daemon folder fails | You asked the AI to run `start.sh`. Run it yourself in a terminal |
+| The AI says it cannot start itself or a daemon folder fails | You asked the AI to run `start.sh`. You do not need it there. Type: `Read setup/BOOTSTRAP.md and do the first run of this kit.` |
+| The AI answers your hello but does not start the setup | Type: `Read setup/BOOTSTRAP.md and do the first run of this kit.` |
 | `Python 3 is not installed` | Do step 2, then open a new terminal and start again |
 | The AI says a kit file was changed ("CHANGED") | Type `git checkout -- core kit kit.cmd security/rules.json` in the kit folder, then start again. This restores only the kit's locked files. Do not use `git checkout .`: it would also put back the example business over your own |
 | `./kit: command not found` | You are not in the kit folder. Type `cd hephaestus` |

@@ -50,31 +50,40 @@ You can read and change every file. That is the whole trick.
 
 ## What you need
 
-- An AI tool that works in a folder: **Claude Code** (tested path), ChatGPT Codex, Gemini CLI or Antigravity. A chat window also works in a reduced way (see below).
+- An AI tool that works in a folder: **Claude Code** (tested path), ChatGPT Codex (command line or the app), Gemini CLI, Antigravity or VS Code with Copilot. A chat window also works in a reduced way (see below).
 - **Python 3.9 or newer, strongly recommended.** Macs get it with a one-time `xcode-select --install`. If it is missing, the assistant tells you the exact command. Without Python the kit still works with your files (skills, drafts, summaries), but its tools are off: the security check, work log, calculator, PDF and Google. In Claude Code, Claude Code's own permission questions and the deny list in `.claude/settings.json` still apply, and a message says the check is off.
 - **Chrome, Edge or Brave** for PDF output.
-- A terminal. Mac and Linux are the main path. Windows has a `start.cmd` that is untested.
+- A terminal, for `git clone` and if you want to start the kit from there. Mac and Linux are the main path. Windows has a `start.cmd` that is untested.
 
 No API keys are stored in this folder. Never put any here.
 
-## Start with one command
+## Start: open the folder and say hello
 
 ```
 git clone <repo-url> hephaestus
+```
+
+Open the `hephaestus` folder in your AI app or editor: Claude Code, the ChatGPT/Codex app, Antigravity, VS Code with Copilot, Gemini CLI, or another tool that works in a folder. Then type a first message, for example **"Hi, let's start"** or **"Set up this project"**.
+
+If the kit is not set up yet, the assistant does the first run by itself, whatever your first message was. `AGENTS.md` tells it to. Tools that do not read `AGENTS.md` on their own get a short pointer to it: `CLAUDE.md` (Claude Code), `GEMINI.md` (Gemini CLI), `.github/copilot-instructions.md` (Copilot) and `.agent/rules/kit.md` (Antigravity). If the assistant does not start the setup, type: `Read setup/BOOTSTRAP.md and do the first run of this kit.`
+
+Do not ask the assistant to run `start.sh` or `start.cmd`. Those scripts start an AI tool, and the assistant already is one. If you ask, it does the first run instead.
+
+### Or start from a terminal
+
+```
 cd hephaestus
 ./start.sh          # Mac and Linux
 start.cmd           # Windows
 ```
 
-`start.sh` is a short shell script. It finds your AI tool (Claude Code, Codex, Gemini CLI or Antigravity), starts it in this folder, and, on the first run, tells it to do a quick health check. It also finds the `codex` command that comes with the ChatGPT or Codex desktop app, which the app does not add to your terminal by itself. No tool installed? It prints the install links.
-
-`start.sh` is for **you**, in a normal terminal. Do not ask an AI to run it: it would try to start a second AI tool inside the first one and fail (the sandbox blocks it).
+`start.sh` and `start.cmd` are short scripts for **you**, in a normal terminal. They find an AI tool on your PATH (Claude Code, Codex, Gemini CLI or Antigravity), start it in this folder, and, on the first run, give it the setup message. No tool installed? They print the install links.
 
 Variants:
 - `./start.sh claude` starts a specific tool (`codex`, `gemini`, `antigravity` also work). Windows: `start.cmd claude`.
+- Desktop apps often do not put their program on the PATH (the Codex app inside the ChatGPT app is one). If you name a tool the script cannot find, it asks you for the folder that holds the program. On a Mac with the ChatGPT app that is `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin`. For Antigravity on a Mac, you can drag `Antigravity.app` into the terminal window.
+- Antigravity cannot get a first message from a script. The script opens this folder in it and copies the setup message for you. Paste it, or just say hello.
 - `./start.sh pack` builds `outputs/pack.md` for a chat window. No AI tool needed.
-- Antigravity is a desktop app, so it cannot get a first message from the script. `./start.sh antigravity` opens this folder in it and copies the message for you (Mac). Paste it into the agent panel.
-- Another desktop app: open the folder as a project, then type: `Read setup/BOOTSTRAP.md and do the first run of this kit.`
 
 ## What happens on first start
 
@@ -97,9 +106,10 @@ Check the results in `outputs/` and the log with `./kit log list`.
 
 ```
 SETUP.md               start here: step-by-step setup for participants
-start.sh, start.cmd    one-command launcher (a short shell script)
+start.sh, start.cmd    optional launcher for a terminal (a short shell script)
 AGENTS.md              rules for the assistant (read first, every session)
-CLAUDE.md, GEMINI.md   one line each: point to AGENTS.md
+CLAUDE.md, GEMINI.md   point to AGENTS.md (Claude Code, Gemini CLI)
+.github/copilot-instructions.md, .agent/rules/kit.md   point to AGENTS.md (Copilot, Antigravity)
 .claude/settings.json  Claude Code: deny list, and (after setup) the security hook
 
 context/               business.md (your business, money, writing style, rules), clients, rates, invoices
@@ -372,7 +382,7 @@ The facilitator's materials (run sheet, the Path B answer key, test guides) are 
 | Problem | Try |
 |---|---|
 | The tool ignores the folder rules | Say "Read AGENTS.md first". Note which tool did not load it |
-| Asked the AI to "run the start script" and it failed (daemon folder, sandbox) | Run `./start.sh` yourself in a normal terminal. Or, inside an AI session, paste: `Read setup/BOOTSTRAP.md and do the first run of this kit.` |
+| Asked the AI to "run the start script" and it failed (daemon folder, sandbox) | You do not need the script inside an AI tool. Paste: `Read setup/BOOTSTRAP.md and do the first run of this kit.` Or run `./start.sh` yourself in a normal terminal |
 | `./start.sh`: permission denied | Run `chmod +x start.sh`, or `bash start.sh` |
 | Sandboxed tool (Codex): Google commands fail (`PermissionError`, sandbox, `Could not reach Google`) | Codex runs commands in a sandbox with no internet. It should ask you to approve each `./kit google` command: click Approve. If it does not ask, tell it: "run this outside the sandbox and ask me for approval". Fallback: run `./kit google auth` in a normal terminal |
 | `./kit doctor` shows `FAIL` | Read the line. Send it to the person running the workshop |

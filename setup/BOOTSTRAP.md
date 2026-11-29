@@ -18,7 +18,7 @@ Run:
      - macOS: `xcode-select --install` (a window opens, the user clicks Install and waits)
      - Windows: `winget install Python.Python.3.12`
      - Linux: `sudo apt install python3` (the user runs this one, you cannot use sudo)
-     After the install the user closes this AI tool and starts it again with `./start.sh` (Windows: `start.cmd`). Stop here.
+     After the install the user closes this AI tool or editor completely, opens the kit folder in it again and says hello. The first run then starts over. Stop here.
   2. **Continue without Python.** Follow "Without Python" below.
 - **`FAIL` with "Integrity seal" or "CHANGED".** A kit file was edited. Do not try to fix it. Tell the user to run `git checkout -- core kit kit.cmd security/rules.json` in the kit folder (this restores only the locked kit files). Never suggest `git checkout .`: it would also undo the user's own business files, then restart. If it still fails, stop and tell them to ask the workshop host.
 - **Any other `FAIL`.** Show the failing line to the user in plain words and stop.
