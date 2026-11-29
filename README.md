@@ -121,7 +121,7 @@ setup/
 
 core/                  the program: kit.py (everything) and google.py (Google tool)
 kit, kit.cmd           the launchers (they run core/kit.py with Python 3)
-maintainer/            run-tests.py: runs all test suites (for the kit owner)
+maintainer/            for the kit owner: run-tests.py (all test suites), manual/ (source of the manual PDF)
 
 worklog/               one JSON file per day (sample entries included)
 security/
@@ -132,11 +132,10 @@ security/
   README.md            how to extend the framework
 
 workshop/
-  run-sheet.md         minute-by-minute plan for the 60 minute session
-  manual/              participant manual: PDF, editable HTML source, build.sh
+  hands-on.html        the page participants follow in the hands-on (Path A or B, then build a skill)
+  hephaestus-getting-started.pdf   the participant manual (source in maintainer/manual/)
   how-it-works.html    one-page visual explanation of the kit, for participants
   menu-of-skills.md    skill ideas for the hands-on part
-  test-worklog-and-security.md   step-by-step test guide
 ```
 
 ## Skills
@@ -353,20 +352,19 @@ Money and tax: the assistant drafts and calculates with the calculator. Your acc
 
 ## Git
 
-This folder is a git repo (branch `main`). Commit when you want a snapshot. The commit history is a second audit trail and backs up the work log's hash chain. `outputs/`, `.env*`, keys and `secrets/` are ignored. The work log, the security rules and `core/` are tracked, so a change to the code shows up in `git diff`. The log holds client names, so keep the repo private. Do not push it anywhere you would not show a client list. The assistant is not allowed to push, and asks before it commits.
+This folder is a git repo (branch `main`). Commit when you want a snapshot. The commit history is a second audit trail and backs up the work log's hash chain. `outputs/`, `.env*`, keys and `secrets/` are ignored. The work log, the security rules and `core/` are tracked, so a change to the code shows up in `git diff`. The log holds client names, so keep the repo private. Do not push it anywhere you would not show a client list. The kit asks before the assistant commits, and before it pushes it says that pushing publishes the kit, including your business details.
 
 ## Workshop files
 
 | File | Use |
 |---|---|
-| `workshop/run-sheet.md` | 60 minute plan: 10 min demo of how the kit works, then Path A or B (20 min), then everyone builds one skill (10 min), the Friday admin agent moment, questions. Demo script and pre-workshop checklist |
 | `workshop/how-it-works.html` | One-page visual explanation for participants: the folder map, one task step by step, the security check and levels, what goes where, make it yours. Open it in a browser |
-| `workshop/manual/` | Participant manual (PDF), its editable HTML source and `build.sh` to rebuild it. See `workshop/manual/README.md` |
+| `workshop/hephaestus-getting-started.pdf` | Participant manual: install, first run, approvals, first tasks, make it yours, build a skill, troubleshooting. Source and `build.sh` in `maintainer/manual/` |
 | `workshop/hands-on.html` | Participant page: Path A (your own Google) or Path B (call transcript to invoice and email draft), each with what a good result has, then a shared "build your own skill" part. Copy buttons. Open it in a browser |
-| `workshop/option-b-no-google.md` | Facilitator sheet for Path B: the answer key and how to make the audio prop |
 | `workshop/menu-of-skills.md` | Skill ideas for the hands-on part |
-| `workshop/test-worklog-and-security.md` | Tests for the work log and security |
 | `solutions/` | The two skills built live, as a fallback |
+
+The facilitator's materials (run sheet, the Path B answer key, test guides) are kept outside this repo, so participants and their assistant do not see the answer key.
 
 ## Troubleshooting
 

@@ -1,6 +1,6 @@
 # Participant manual
 
-`hephaestus-getting-started.pdf` is the step-by-step guide for someone starting with the kit: install, first run, approvals, first tasks, work log, make it mine, build a skill, troubleshooting and a cheat sheet.
+`workshop/hephaestus-getting-started.pdf` is the step-by-step guide for participants. This folder holds its source. It for someone starting with the kit: install, first run, approvals, first tasks, work log, make it mine, build a skill, troubleshooting and a cheat sheet.
 
 ## How to change it
 
@@ -9,11 +9,11 @@
 3. Rebuild the PDF:
 
    ```
-   ./workshop/manual/build.sh
+   ./maintainer/manual/build.sh
    ```
 
    It uses your local Chrome, Edge or Brave. Without one, open the HTML file in a browser and use Print, Save as PDF (A4, headers and footers off).
-4. Open the PDF and check the page breaks. A chapter starts on a new page unless its `<section>` has `class="flow"`, which lets it follow the chapter before it. Change that class if a page ends up almost empty.
+4. Open `workshop/hephaestus-getting-started.pdf` and check the page breaks. A chapter starts on a new page unless its `<section>` has `class="flow"`, which lets it follow the chapter before it. Change that class if a page ends up almost empty.
 
 ## Keep it in step with the kit
 
